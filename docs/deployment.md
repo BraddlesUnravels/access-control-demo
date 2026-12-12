@@ -103,6 +103,14 @@ Set `CUSTOM_DOMAINS` to a comma-separated list of hostnames, for example
 `aca.braddlesunravels.online`. IaC requires at least one valid hostname and
 resolves its certificate in Azure.
 
+For authenticated release verification, configure the repository-level Actions
+secret `SOURCE_GITHUB_TOKEN` in `BraddlesUnravels/iac`. Use a fine-grained token
+with read-only contents and metadata access to the source repositories, and
+rotate it before expiry. This also avoids anonymous GitHub API rate limits.
+
+A future improvement is a dedicated read-only GitHub App that issues short-lived
+installation tokens for verification instead of storing a long-lived token.
+
 Source job success means **dispatch accepted / deployment pending**. Final Azure
 health is owned by the IaC run (`deploy-single-container-release.yml`).
 
