@@ -370,8 +370,15 @@ jobs:
           SOURCE_COMMIT_SHA: ${{ needs.verify-test-build-push.outputs.source-commit-sha }}
           IMAGE_TAG: ${{ needs.verify-test-build-push.outputs.image-tag }}
           IMAGE_DIGEST: ${{ needs.verify-test-build-push.outputs.image-digest }}
+          SOURCE_RUN_ID: ${{ github.run_id }}
+          CUSTOM_DOMAINS: ${{ vars.CUSTOM_DOMAINS }}
         run: |
           set -euo pipefail
+
+          if [[ -z "${CUSTOM_DOMAINS// /}" ]]; then
+            echo "Repository variable CUSTOM_DOMAINS (comma-separated hostnames) is required" >&2
+            exit 1
+          fi
 
           payload="$(jq -n \
             --arg application 'access-control-demo' \
@@ -383,6 +390,8 @@ jobs:
             --arg sourceCommitSha "${SOURCE_COMMIT_SHA}" \
             --arg imageTag "${IMAGE_TAG}" \
             --arg imageDigest "${IMAGE_DIGEST}" \
+            --arg sourceRunId "${SOURCE_RUN_ID}" \
+            --arg customDomains "${CUSTOM_DOMAINS}" \
             '{
               event_type: "single-container-web-release-v2",
               client_payload: {
@@ -391,13 +400,22 @@ jobs:
                 environment: $environment,
                 sourceRepository: $sourceRepository,
                 sourceRepositoryId: $sourceRepositoryId,
-                releaseId: $releaseId,
-                releaseTag: $releaseTag,
-                sourceCommitSha: $sourceCommitSha,
-                imageTag: $imageTag,
-                imageDigest: $imageDigest
+                release: {
+                  releaseId: $releaseId,
+                  releaseTag: $releaseTag,
+                  sourceCommitSha: $sourceCommitSha,
+                  imageTag: $imageTag,
+                  imageDigest: $imageDigest,
+                  sourceRunId: $sourceRunId
+                },
+                customDomains: ($customDomains | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0)))
               }
             }')"
+
+          if ! jq -e '.client_payload.customDomains | length > 0' <<<"${payload}" >/dev/null; then
+            echo "Repository variable CUSTOM_DOMAINS must contain at least one hostname" >&2
+            exit 1
+          fi
 
           http_code="$(curl --silent --show-error --output /tmp/dispatch-body \
             --write-out '%{http_code}' \

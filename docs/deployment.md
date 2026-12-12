@@ -78,11 +78,11 @@ Key Vault, not from GitHub deploy jobs.
 After a successful image push, the workflow posts:
 
 ```text
-event_type: single-container-web-release-v1
+event_type: single-container-web-release-v2
 ```
 
 to `BraddlesUnravels/iac` with a non-secret evidence payload (application, source
-repository ids, release id/tag, source commit SHA, image tag, digest).
+repository ids, nested release evidence, and custom-domain hostnames).
 
 IaC then:
 
@@ -95,8 +95,13 @@ Dispatch authentication uses the repository GitHub App installation:
 
 ```text
 vars.IAC_DISPATCH_APP_ID
+vars.CUSTOM_DOMAINS
 secrets.IAC_DISPATCH_APP_PRIVATE_KEY
 ```
+
+Set `CUSTOM_DOMAINS` to a comma-separated list of hostnames, for example
+`aca.braddlesunravels.online`. IaC requires at least one valid hostname and
+resolves its certificate in Azure.
 
 Source job success means **dispatch accepted / deployment pending**. Final Azure
 health is owned by the IaC run (`deploy-single-container-release.yml`).
