@@ -386,7 +386,7 @@ jobs:
             '{
               event_type: "single-container-web-release-v1",
               client_payload: {
-                schemaVersion: 1,
+                schemaVersion: 2,
                 application: $application,
                 environment: $environment,
                 sourceRepository: $sourceRepository,
