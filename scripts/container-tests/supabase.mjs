@@ -2,7 +2,18 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServerClient } from '@supabase/ssr';
 import { createClient } from '@supabase/supabase-js';
-import { run } from './docker.mjs';
+import { run, StageError } from './docker.mjs';
+
+export const assertLocalApi = (url) => {
+  if (url !== 'http://127.0.0.1:54321') {
+    throw new StageError('Expected the exact local Supabase API URL.');
+  }
+};
+
+const localFetch = (url, init) => {
+  assertLocalApi(new URL(url instanceof Request ? url.url : url).origin);
+  return fetch(url, { ...init, redirect: 'error' });
+};
 
 const parseEnvOutput = (output) => {
   return output
@@ -44,33 +55,45 @@ export const getProjectId = (configPath = 'supabase/config.toml') => {
   return match[1];
 };
 
-export const getSupabaseEnvironment = ({ cliVersion }) => {
+export const getSupabaseEnvironment = ({ cliVersion, dockerHost }) => {
   const statusOutput = run(
     'npx',
-    ['--yes', `supabase@${cliVersion}`, 'status', '-o', 'env'],
-    { capture: true },
+    [
+      '--offline',
+      '--yes',
+      `supabase@${cliVersion}`,
+      'status',
+      '--workdir',
+      process.cwd(),
+      '-o',
+      'env',
+    ],
+    {
+      env: {
+        ...process.env,
+        DOCKER_CONTEXT: '',
+        DOCKER_HOST: dockerHost,
+      },
+    },
   );
 
   const environment = parseEnvOutput(statusOutput);
 
   const externalSupabaseUrl = environment.API_URL;
+  assertLocalApi(externalSupabaseUrl);
 
   const publishableKey = environment.PUBLISHABLE_KEY ?? environment.ANON_KEY;
 
   const serviceRoleKey = environment.SERVICE_ROLE_KEY ?? environment.SECRET_KEY;
 
-  if (!externalSupabaseUrl) {
-    throw new Error('Supabase status did not return API_URL.');
-  }
-
   if (!publishableKey) {
-    throw new Error(
+    throw new StageError(
       'Supabase status did not return PUBLISHABLE_KEY or ANON_KEY.',
     );
   }
 
   if (!serviceRoleKey) {
-    throw new Error(
+    throw new StageError(
       'Supabase status did not return SERVICE_ROLE_KEY or SECRET_KEY.',
     );
   }
@@ -87,11 +110,13 @@ export const createStageInvite = async ({
   serviceRoleKey,
   codeSecret,
 }) => {
+  assertLocalApi(supabaseUrl);
   const code = `ACD-STAGE-${randomBytes(8).toString('hex').toUpperCase()}`;
 
   const codeHash = hashInviteCode(code, codeSecret);
 
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
+    global: { fetch: localFetch },
     auth: {
       persistSession: false,
       autoRefreshToken: false,
@@ -99,7 +124,7 @@ export const createStageInvite = async ({
     },
   });
 
-  const { data, error } = await supabase
+  const { data, error, status } = await supabase
     .from('access_invites')
     .insert({
       code_hash: codeHash,
@@ -109,13 +134,9 @@ export const createStageInvite = async ({
     .select('id')
     .single();
 
-  if (error || !data?.id) {
-    throw new Error(
-      `Unable to create container-stage invite: ${
-        error?.message ?? 'missing invite id'
-      }.`,
-    );
-  }
+  const evidence = `Invite insert expected 201, actual ${status || 'no response'}.`;
+  if (error || status !== 201 || !data?.id) throw new StageError(evidence);
+  console.log(evidence);
 
   return code;
 };
@@ -140,6 +161,7 @@ export const createAuthenticatedCookieJar = async ({
   const authCookies = new Map();
 
   const supabase = createServerClient(supabaseUrl, publishableKey, {
+    global: { fetch: localFetch },
     cookieOptions: {
       name: authCookieName,
     },
@@ -166,9 +188,7 @@ export const createAuthenticatedCookieJar = async ({
   const { error } = await supabase.auth.signInWithPassword(account);
 
   if (error) {
-    throw new Error(
-      `Unable to authenticate ${account.email}: ${error.message}`,
-    );
+    throw new StageError('Unable to authenticate seeded account.');
   }
 
   const cookieJar = baseCookieJar.clone();

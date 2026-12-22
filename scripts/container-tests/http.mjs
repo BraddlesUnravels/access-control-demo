@@ -1,3 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
+import { StageError } from './docker.mjs';
+
 export class CookieJar {
   constructor(entries = []) {
     this.cookies = new Map(entries);
@@ -48,17 +51,23 @@ export class CookieJar {
 
 export const waitForHealth = async (url) => {
   const attempts = 40;
+  let actualStatus = 'no response';
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
       const response = await fetch(url, {
+        redirect: 'error',
         signal: AbortSignal.timeout(4_000),
       });
+      actualStatus = response.status;
 
       if (response.ok) {
         const body = await response.json();
 
-        if (body.status === 'ok') return;
+        if (body.status === 'ok') {
+          console.log(`Health expected 2xx/ok, actual ${actualStatus}/ok.`);
+          return;
+        }
       }
     } catch {
       // The application container may still be starting.
@@ -67,7 +76,9 @@ export const waitForHealth = async (url) => {
     await new Promise((resolve) => setTimeout(resolve, 1_500));
   }
 
-  throw new Error(`Application did not become healthy at ${url}.`);
+  throw new StageError(
+    `Health deadline exceeded. Expected 2xx/ok, last HTTP status: ${actualStatus}.`,
+  );
 };
 
 const request = async (url, init = {}, cookieJar) => {
@@ -91,37 +102,66 @@ const request = async (url, init = {}, cookieJar) => {
 };
 
 export const assertStatus = async (
+  scenario,
   url,
   expectedStatus,
   init = {},
   cookieJar = undefined,
 ) => {
-  const response = await request(url, init, cookieJar);
-
-  if (response.status !== expectedStatus) {
-    const body = await response.text();
-
-    throw new Error(
-      `Expected ${url} to return ${expectedStatus}, received ${response.status}. Body: ${body}`,
-    );
+  const evidence = `${scenario}: HTTP ${init.method ?? 'GET'} expected ${expectedStatus}, actual`;
+  let response;
+  try {
+    response = await request(url, init, cookieJar);
+  } catch {
+    throw new StageError(`${evidence} no response.`);
   }
 
+  const result = `${evidence} ${response.status}.`;
+  if (response.status !== expectedStatus) {
+    throw new StageError(result);
+  }
+
+  console.log(result);
   return response;
 };
 
 export const assertJson = async (
+  scenario,
   url,
   expectedStatus,
   init = {},
   cookieJar = undefined,
 ) => {
-  const response = await assertStatus(url, expectedStatus, init, cookieJar);
-
-  return await response.json();
+  const response = await assertStatus(
+    scenario,
+    url,
+    expectedStatus,
+    init,
+    cookieJar,
+  );
+  try {
+    return await response.json();
+  } catch {
+    throw new StageError(`${scenario}: expected a JSON response.`);
+  }
 };
 
 export const assert = (condition, message) => {
   if (!condition) {
-    throw new Error(message);
+    throw new StageError(message);
   }
+};
+
+export const assertOwnerReadback = (target, ownerPayload) => {
+  assert(
+    Array.isArray(ownerPayload?.data) &&
+      isDeepStrictEqual(
+        ownerPayload.data.find((row) => row.id === target.id),
+        target,
+      ),
+    'Owner readback: target consultation changed or disappeared after denial.',
+  );
+  console.log(
+    'PASS owner readback: target consultation unchanged after denial.',
+  );
 };

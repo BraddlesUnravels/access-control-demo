@@ -1,17 +1,22 @@
 import { randomBytes } from 'node:crypto';
+import { accessSync, constants, statSync } from 'node:fs';
+import { chromium } from 'playwright';
 import {
-  getContainerNetwork,
-  printContainerLogs,
-  removeContainer,
+  assertResourcesFree,
+  imageLabel,
   run,
+  StageError,
+  verifyProjectGateway,
 } from './docker.mjs';
 import {
   assert,
   assertJson,
+  assertOwnerReadback,
   assertStatus,
   CookieJar,
   waitForHealth,
 } from './http.mjs';
+import { getStageTarget } from './stage-target.mjs';
 import {
   createAuthenticatedCookieJar,
   createStageInvite,
@@ -25,20 +30,9 @@ import {
   ADMIN_DEMO_PASSWORD,
 } from '../../lib/demo-account-passwords.ts';
 
-const imageName = process.env.CONTAINER_IMAGE ?? 'access-control-demo:stage';
-const containerName = process.env.CONTAINER_NAME ?? 'access-control-demo-stage';
-const hostPort = process.env.CONTAINER_PORT ?? '3100';
-const supabaseCliVersion = process.env.SUPABASE_CLI_VERSION ?? '2.110.0';
 const accessGateDisabled = process.env.ACCESS_GATE_DISABLED ?? 'false';
 const accessGateCodeSecret = process.env.ACCESS_GATE_CODE_SECRET;
 const accessGateCookieSecret = process.env.ACCESS_GATE_COOKIE_SECRET;
-
-const sourceRepository = [
-  process.env.GITHUB_SERVER_URL,
-  process.env.GITHUB_REPOSITORY,
-]
-  .filter(Boolean)
-  .join('/');
 
 const MINIMUM_SECRET_LENGTH = 32;
 
@@ -61,7 +55,7 @@ const DEMO_ACCOUNTS = {
 
 const requireStageSecret = (name, value) => {
   if (!value || value.length < MINIMUM_SECRET_LENGTH) {
-    throw new Error(
+    throw new StageError(
       `${name} must be at least ${MINIMUM_SECRET_LENGTH} characters for container-stage testing.`,
     );
   }
@@ -69,82 +63,142 @@ const requireStageSecret = (name, value) => {
   return value;
 };
 
-const stageCodeSecret = requireStageSecret(
-  'ACCESS_GATE_CODE_SECRET',
-  accessGateCodeSecret,
-);
-
-const stageCookieSecret = requireStageSecret(
-  'ACCESS_GATE_COOKIE_SECRET',
-  accessGateCookieSecret,
-);
+let stage = 'preflight';
+const nextStage = (next) => {
+  console.log(`PASS ${stage}`);
+  stage = next;
+};
 
 const main = async () => {
+  if (
+    process.env.NODE_DEBUG ||
+    process.env.DEBUG ||
+    process.env.NODE_USE_ENV_PROXY === '1' ||
+    [...process.execArgv, process.env.NODE_OPTIONS ?? ''].some((arg) =>
+      arg.includes('--use-env-proxy'),
+    )
+  ) {
+    throw new StageError(
+      'Disable debug tracing and Node environment-proxy routing.',
+    );
+  }
+  if (accessGateDisabled !== 'false') {
+    throw new StageError('Expected the access gate to be enabled.');
+  }
+  const stageCodeSecret = requireStageSecret(
+    'ACCESS_GATE_CODE_SECRET',
+    accessGateCodeSecret,
+  );
+  const stageCookieSecret = requireStageSecret(
+    'ACCESS_GATE_COOKIE_SECRET',
+    accessGateCookieSecret,
+  );
+  try {
+    const executable = chromium.executablePath();
+    accessSync(executable, constants.X_OK);
+    if (!statSync(executable).isFile()) throw new Error();
+  } catch {
+    throw new StageError('Pinned Playwright Chromium executable unavailable.');
+  }
+  const {
+    containerName,
+    imageName,
+    hostPort,
+    cliVersion,
+    dockerHost,
+    builder,
+  } = getStageTarget();
+  const docker = (args, options) =>
+    run('docker', ['--host', dockerHost, ...args], options);
   const projectId = getProjectId();
+  if (projectId !== 'access-control-demo') {
+    throw new StageError('Unexpected Supabase project ID.');
+  }
 
   const kongContainerName = `supabase_kong_${projectId}`;
 
-  const networkName = getContainerNetwork(kongContainerName);
+  const networkName = verifyProjectGateway(projectId, docker);
 
   const internalSupabaseUrl = `http://${kongContainerName}:8000`;
 
   const { externalSupabaseUrl, publishableKey, serviceRoleKey } =
     getSupabaseEnvironment({
-      cliVersion: supabaseCliVersion,
+      cliVersion,
+      dockerHost,
     });
 
-  const stageInviteCode = await createStageInvite({
-    supabaseUrl: externalSupabaseUrl,
-    serviceRoleKey,
-    codeSecret: stageCodeSecret,
-  });
-
-  removeContainer(containerName);
-
+  await assertResourcesFree(containerName, imageName, hostPort, docker);
+  let ownedId;
   try {
     /*
      * -----------------------------------------------------------------------
      * Production container setup
      * -----------------------------------------------------------------------
      */
-    run('docker', [
+    nextStage('image build');
+    const imageId = docker([
+      'buildx',
       'build',
+      '--builder',
+      builder,
       '--file',
       'docker/Dockerfile',
       '--platform',
       'linux/amd64',
-      '--progress',
-      'plain',
-      '--build-arg',
-      `SOURCE_REPOSITORY=${sourceRepository}`,
-      '--tag',
-      imageName,
+      '--label',
+      imageLabel(imageName),
+      '--quiet',
       '.',
     ]);
+    if (!/^sha256:[0-9a-f]{64}$/.test(imageId)) {
+      throw new StageError('Build did not return an immutable image ID.');
+    }
 
-    run('docker', [
-      'run',
-      '--detach',
-      '--name',
-      containerName,
-      '--platform',
-      'linux/amd64',
-      '--network',
-      networkName,
-      '--publish',
-      `${hostPort}:3000`,
-      '--env',
-      `NEXT_SUPABASE_URL=${internalSupabaseUrl}`,
-      '--env',
-      `NEXT_SUPABASE_PUBLISHABLE_KEY=${publishableKey}`,
-      '--env',
-      `ACCESS_GATE_DISABLED=${accessGateDisabled}`,
-      '--env',
-      `ACCESS_GATE_CODE_SECRET=${stageCodeSecret}`,
-      '--env',
-      `ACCESS_GATE_COOKIE_SECRET=${stageCookieSecret}`,
-      imageName,
-    ]);
+    nextStage('container startup');
+    const id = docker(
+      [
+        'create',
+        '--pull=never',
+        '--name',
+        containerName,
+        '--platform',
+        'linux/amd64',
+        '--network',
+        networkName,
+        '--publish',
+        `127.0.0.1:${hostPort}:3000`,
+        '--env',
+        'NEXT_SUPABASE_URL',
+        '--env',
+        'NEXT_SUPABASE_PUBLISHABLE_KEY',
+        '--env',
+        'ACCESS_GATE_DISABLED',
+        '--env',
+        'ACCESS_GATE_CODE_SECRET',
+        '--env',
+        'ACCESS_GATE_COOKIE_SECRET',
+        imageId,
+      ],
+      {
+        env: {
+          ...process.env,
+          NEXT_SUPABASE_URL: internalSupabaseUrl,
+          NEXT_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+          ACCESS_GATE_DISABLED: accessGateDisabled,
+          ACCESS_GATE_CODE_SECRET: stageCodeSecret,
+          ACCESS_GATE_COOKIE_SECRET: stageCookieSecret,
+        },
+      },
+    );
+    if (!/^[0-9a-f]{64}$/.test(id)) {
+      throw new StageError('Container creation did not return a full ID.');
+    }
+    ownedId = id;
+    // Refuse a late tag collision; never overwrite it or run by tag.
+    if (docker(['image', 'ls', '--quiet', imageName])) {
+      throw new StageError('Dedicated image tag appeared during build.');
+    }
+    docker(['start', ownedId]);
 
     const applicationUrl = `http://127.0.0.1:${hostPort}`;
 
@@ -153,39 +207,40 @@ const main = async () => {
      * Infrastructure
      * -----------------------------------------------------------------------
      */
+    nextStage('application health');
     await waitForHealth(`${applicationUrl}/api/health`);
 
     /*
      * Verify that the production application container itself can
      * communicate with Supabase over the Docker network.
      */
-    run('docker', [
+    nextStage('Supabase Auth health');
+    const authHealth = docker([
       'exec',
-      containerName,
+      ownedId,
       'node',
       '-e',
       [
         `const url = ${JSON.stringify(
           `${internalSupabaseUrl}/auth/v1/health`,
         )};`,
-        `const key = ${JSON.stringify(publishableKey)};`,
+        'const key = process.env.NEXT_SUPABASE_PUBLISHABLE_KEY;',
         'fetch(url, {',
         '  headers: { apikey: key },',
+        '  redirect: "error",',
         '  signal: AbortSignal.timeout(5000),',
         '})',
-        '  .then((response) => {',
-        '    if (!response.ok) {',
-        '      throw new Error(',
-        '        `Supabase Auth health returned ${response.status}`,',
-        '      );',
-        '    }',
-        '  })',
-        '  .catch((error) => {',
-        '    console.error(error);',
+        '  .then((response) => console.log(response.status))',
+        '  .catch(() => {',
         '    process.exit(1);',
         '  });',
       ].join('\n'),
     ]);
+    if (!/^\d{3}$/.test(authHealth))
+      throw new StageError('Missing Auth health status.');
+    const authEvidence = `Supabase Auth health: HTTP GET expected 2xx, actual ${authHealth}.`;
+    if (!authHealth.startsWith('2')) throw new StageError(authEvidence);
+    console.log(authEvidence);
 
     /*
      * -----------------------------------------------------------------------
@@ -193,32 +248,55 @@ const main = async () => {
      * -----------------------------------------------------------------------
      */
 
-    await assertStatus(`${applicationUrl}/`, 200);
+    nextStage('access-gate denial');
+    await assertStatus('Public entry page', `${applicationUrl}/`, 200);
 
-    await assertStatus(`${applicationUrl}/auth/login`, 307);
+    await assertStatus(
+      'Login without invite',
+      `${applicationUrl}/auth/login`,
+      307,
+    );
 
-    await assertStatus(`${applicationUrl}/api/consultations`, 401);
+    await assertStatus(
+      'Consultation list without invite',
+      `${applicationUrl}/api/consultations`,
+      401,
+    );
 
     /*
      * Confirm an invalid invite reaches the real redemption path
      * and is rejected.
      */
-    await assertStatus(`${applicationUrl}/api/access/unlock`, 401, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
+    await assertStatus(
+      'Invalid invite',
+      `${applicationUrl}/api/access/unlock`,
+      401,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          code: 'ACD-STAGE-INVALID',
+        }),
       },
-      body: JSON.stringify({
-        code: 'ACD-STAGE-INVALID',
-      }),
-    });
+    );
 
     /*
      * Create and redeem a real disposable stage invite.
      */
+    nextStage('invite creation');
+    verifyProjectGateway(projectId, docker);
+    const stageInviteCode = await createStageInvite({
+      supabaseUrl: externalSupabaseUrl,
+      serviceRoleKey,
+      codeSecret: stageCodeSecret,
+    });
+    nextStage('invite redemption');
     const gateCookieJar = new CookieJar();
 
     const unlockPayload = await assertJson(
+      'Valid invite redemption',
       `${applicationUrl}/api/access/unlock`,
       200,
       {
@@ -247,9 +325,16 @@ const main = async () => {
      * A valid invite grants access to the login experience but
      * does not itself authenticate the user.
      */
-    await assertStatus(`${applicationUrl}/auth/login`, 200, {}, gateCookieJar);
+    await assertStatus(
+      'Invited login page',
+      `${applicationUrl}/auth/login`,
+      200,
+      {},
+      gateCookieJar,
+    );
 
-    run('npm', ['run', 'test:container:browser'], {
+    nextStage('browser smoke');
+    run(process.execPath, ['scripts/container-tests/browser-smoke.mjs'], {
       env: {
         ...process.env,
         BASE_URL: applicationUrl,
@@ -257,7 +342,14 @@ const main = async () => {
       },
     });
 
-    await assertStatus(`${applicationUrl}/protected`, 307, {}, gateCookieJar);
+    nextStage('authentication');
+    await assertStatus(
+      'Invite without login',
+      `${applicationUrl}/protected`,
+      307,
+      {},
+      gateCookieJar,
+    );
 
     /*
      * -----------------------------------------------------------------------
@@ -300,20 +392,29 @@ const main = async () => {
      * application.
      */
     await assertStatus(
+      'Student protected page',
       `${applicationUrl}/protected`,
       200,
       {},
       student1CookieJar,
     );
 
-    await assertStatus(`${applicationUrl}/protected`, 200, {}, adminCookieJar);
+    await assertStatus(
+      'Admin protected page',
+      `${applicationUrl}/protected`,
+      200,
+      {},
+      adminCookieJar,
+    );
 
     /*
      * -----------------------------------------------------------------------
      * Student resource isolation
      * -----------------------------------------------------------------------
      */
+    nextStage('student isolation');
     const student1Payload = await assertJson(
+      'First student list',
       `${applicationUrl}/api/consultations`,
       200,
       {},
@@ -321,6 +422,7 @@ const main = async () => {
     );
 
     const student2Payload = await assertJson(
+      'Second student list',
       `${applicationUrl}/api/consultations`,
       200,
       {},
@@ -373,7 +475,9 @@ const main = async () => {
     /*
      * Students cannot read the administrator endpoint.
      */
+    nextStage('role boundaries');
     await assertStatus(
+      'Student denied admin list',
       `${applicationUrl}/api/admin/consultations`,
       403,
       {},
@@ -385,6 +489,7 @@ const main = async () => {
      * endpoint.
      */
     await assertStatus(
+      'Admin denied student list',
       `${applicationUrl}/api/consultations`,
       403,
       {},
@@ -396,6 +501,7 @@ const main = async () => {
      * belonging to both seeded students.
      */
     const adminPayload = await assertJson(
+      'Admin cross-owner list',
       `${applicationUrl}/api/admin/consultations`,
       200,
       {},
@@ -417,11 +523,14 @@ const main = async () => {
      * -----------------------------------------------------------------------
      */
 
-    const student2ConsultationId = student2Payload.data[0]?.id;
+    nextStage('cross-student ownership');
+    const target = student2Payload.data.find(
+      (row) => row.status === 'scheduled',
+    );
 
     assert(
-      Boolean(student2ConsultationId),
-      'Student 2 did not have a consultation available for ownership testing.',
+      Boolean(target?.id),
+      'Second student has no scheduled consultation for the ownership check.',
     );
 
     /*
@@ -432,7 +541,8 @@ const main = async () => {
      * resource exists.
      */
     await assertStatus(
-      `${applicationUrl}/api/consultations/${student2ConsultationId}`,
+      'Cross-student completion denied',
+      `${applicationUrl}/api/consultations/${target.id}`,
       404,
       {
         method: 'PATCH',
@@ -446,6 +556,15 @@ const main = async () => {
       student1CookieJar,
     );
 
+    const ownerReadback = await assertJson(
+      'Owner readback after denied completion',
+      `${applicationUrl}/api/consultations`,
+      200,
+      {},
+      student2CookieJar,
+    );
+    assertOwnerReadback(target, ownerReadback);
+
     /*
      * -----------------------------------------------------------------------
      * Student consultation lifecycle
@@ -456,7 +575,9 @@ const main = async () => {
      * faster route/unit and database test suites.
      */
 
+    nextStage('consultation lifecycle');
     const createPayload = await assertJson(
+      'Student creates consultation',
       `${applicationUrl}/api/consultations`,
       201,
       {
@@ -494,6 +615,7 @@ const main = async () => {
      * scheduled -> completed
      */
     const completedPayload = await assertJson(
+      'Owner completes consultation',
       `${applicationUrl}/api/consultations/${createdConsultation.id}`,
       200,
       {
@@ -518,6 +640,7 @@ const main = async () => {
      * completed -> cancelled
      */
     const cancelledPayload = await assertJson(
+      'Owner cancels consultation',
       `${applicationUrl}/api/consultations/${createdConsultation.id}`,
       200,
       {
@@ -537,6 +660,7 @@ const main = async () => {
      * consultation.
      */
     const repeatedCancellationPayload = await assertJson(
+      'Owner repeats cancellation',
       `${applicationUrl}/api/consultations/${createdConsultation.id}`,
       200,
       {
@@ -562,7 +686,9 @@ const main = async () => {
      * This keeps the final assertion end-to-end through a second
      * real application path.
      */
+    nextStage('administrator readback');
     const adminAfterMutationPayload = await assertJson(
+      'Admin reads cancelled consultation',
       `${applicationUrl}/api/admin/consultations`,
       200,
       {},
@@ -578,33 +704,32 @@ const main = async () => {
       'Administrator did not observe the student mutation through the read-only endpoint.',
     );
 
-    process.stdout.write(
-      [
-        '',
-        'Container integration stage passed:',
-        '- production Next.js image built successfully',
-        '- application container passed its health check',
-        '- application container reached the Supabase Auth container',
-        '- access gate rejected invalid access and redeemed a real stage invite',
-        '- valid invite access reached the authentication experience',
-        '- seeded student and administrator accounts established SSR sessions',
-        '- protected pages rendered for authenticated roles',
-        '- student consultation reads remained ownership scoped',
-        '- student and administrator API role boundaries were enforced',
-        '- cross-student mutation was rejected',
-        '- student create, complete, and cancel mutations persisted end to end',
-        '- repeated cancellation remained idempotent',
-        '- administrator read-only access observed the resulting student record',
-        '',
-      ].join('\n'),
-    );
-  } catch (error) {
-    printContainerLogs(containerName);
-
-    throw error;
+    console.log(`PASS ${stage}`);
   } finally {
-    removeContainer(containerName);
+    if (ownedId) {
+      try {
+        docker(['rm', '--force', ownedId]);
+        console.log('PASS owned container cleanup');
+      } catch {
+        console.error('FAIL owned container cleanup; manual review required.');
+        process.exitCode = 1;
+      }
+    }
   }
 };
 
-await main();
+try {
+  await main();
+  if (!process.exitCode) {
+    console.log('Container integration stage passed:');
+    console.log(
+      'Gate, browser, role, ownership, lifecycle and owned-container cleanup checks passed.',
+    );
+  }
+} catch (error) {
+  console.error(
+    `FAIL ${stage}: ${error instanceof StageError ? error.message : 'Unexpected failure; details withheld.'}`,
+  );
+  process.exitCode = 1;
+}
+console.log(`Container integration exit ${process.exitCode ?? 0}.`);

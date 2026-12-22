@@ -8,7 +8,17 @@ docs
 deploy
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/.ssh
+**/id_rsa
+**/id_ed25519
 npm-debug.log*
 NOTES.md
 AGENTS.md

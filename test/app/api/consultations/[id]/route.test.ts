@@ -101,6 +101,30 @@ describe('app/api/consultations/[id]', () => {
     vi.mocked(requireAuthContext).mockResolvedValue(STUDENT_AUTH);
   });
 
+  it.each([
+    ['PATCH', PATCH],
+    ['DELETE', DELETE],
+  ] as const)(
+    'rejects administrator %s before accessing consultations',
+    async (method, handler) => {
+      vi.mocked(requireAuthContext).mockResolvedValue(
+        createAuthContext({ role: 'admin', userId: 'admin-1' }),
+      );
+
+      const request = buildRequest(
+        method,
+        method === 'PATCH'
+          ? JSON.stringify({ status: 'completed' })
+          : undefined,
+      );
+      const response = await handler(request, ROUTE_CONTEXT);
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toEqual({ error: 'Forbidden' });
+      expect(serverRequestClient).not.toHaveBeenCalled();
+    },
+  );
+
   describe('PATCH', () => {
     it('returns 400 for an invalid consultation ID before querying Supabase', async () => {
       const response = await PATCH(
