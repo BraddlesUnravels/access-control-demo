@@ -1,0 +1,237 @@
+(node:85770) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Volumes/NetacSSD/code/.appsec-worktrees/acd-server-actions-20261223/lib/demo-account-passwords.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Volumes/NetacSSD/code/.appsec-worktrees/acd-server-actions-20261223/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Health expected 2xx/ok, actual 200/ok.
+Invite insert expected 201, actual 201.
+EVIDENCE {"action":"signInAction","actor":"valid invitation; no Supabase authentication","expected":"Validate safe form data without authentication side effect","actual":{"status":200,"issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":true},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"signInAction","actor":"no invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"signInAction","actor":"tampered invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"signUpAction","actor":"valid invitation; no Supabase authentication","expected":"Validate safe form data without authentication side effect","actual":{"status":200,"issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":true},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"signUpAction","actor":"no invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"signUpAction","actor":"tampered invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"requestPasswordResetAction","actor":"valid invitation; no Supabase authentication","expected":"Validate safe form data without authentication side effect","actual":{"status":200,"issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":true},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"requestPasswordResetAction","actor":"no invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"requestPasswordResetAction","actor":"tampered invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"updatePasswordAction","actor":"valid invitation; no Supabase authentication","expected":"Reject unauthenticated password update before mutation","actual":{"status":200,"issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":true},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"updatePasswordAction","actor":"no invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+EVIDENCE {"action":"updatePasswordAction","actor":"tampered invitation; no Supabase authentication","expected":"Redirect to the access gate before protected operation","actual":{"status":200,"redirectTarget":"/","issuedSupabaseAuthCookie":false,"issuedAccessGateCookie":false,"markerFound":false},"outcome":"PASS","evidenceType":"Real local Server Action HTTP dispatch"}
+{
+  "checkpoint": "46dfda57cb40f4d29740b0dc584408f749224665",
+  "baseUrl": "http://127.0.0.1:3114",
+  "containerName": "access-control-demo-appsec-20261226",
+  "imageName": "access-control-demo:appsec-20261226",
+  "results": [
+    {
+      "action": "signInAction",
+      "actor": "valid invitation; no Supabase authentication",
+      "expected": "Validate safe form data without authentication side effect",
+      "actual": {
+        "status": 200,
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": true
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signInAction",
+      "actor": "no invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signInAction",
+      "actor": "tampered invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signUpAction",
+      "actor": "valid invitation; no Supabase authentication",
+      "expected": "Validate safe form data without authentication side effect",
+      "actual": {
+        "status": 200,
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": true
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signUpAction",
+      "actor": "no invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signUpAction",
+      "actor": "tampered invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "requestPasswordResetAction",
+      "actor": "valid invitation; no Supabase authentication",
+      "expected": "Validate safe form data without authentication side effect",
+      "actual": {
+        "status": 200,
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": true
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "requestPasswordResetAction",
+      "actor": "no invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "requestPasswordResetAction",
+      "actor": "tampered invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "updatePasswordAction",
+      "actor": "valid invitation; no Supabase authentication",
+      "expected": "Reject unauthenticated password update before mutation",
+      "actual": {
+        "status": 200,
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": true
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "updatePasswordAction",
+      "actor": "no invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "updatePasswordAction",
+      "actor": "tampered invitation; no Supabase authentication",
+      "expected": "Redirect to the access gate before protected operation",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signInAction",
+      "actor": "valid invitation; existing synthetic student; unauthenticated",
+      "expected": "Authenticate existing synthetic student and redirect",
+      "actual": {
+        "protectedPageReached": true,
+        "issuedSupabaseAuthCookie": true
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signOutAction",
+      "actor": "no invitation; synthetic authenticated student",
+      "expected": "Sign out current session and redirect without invitation gate",
+      "actual": {
+        "status": 200,
+        "redirectTarget": "/auth/login",
+        "issuedSupabaseAuthCookie": true,
+        "issuedAccessGateCookie": false,
+        "markerFound": true,
+        "protectedPageAfterSignOut": 307
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    },
+    {
+      "action": "signOutAction",
+      "actor": "no invitation; no Supabase authentication",
+      "expected": "Dispatch sign-out without invitation gate or session creation",
+      "actual": {
+        "status": 307,
+        "redirectTarget": "/auth/login",
+        "issuedSupabaseAuthCookie": false,
+        "issuedAccessGateCookie": false,
+        "markerFound": false
+      },
+      "outcome": "PASS",
+      "evidenceType": "Real local Server Action HTTP dispatch"
+    }
+  ],
+  "notTested": [
+    "Password change with an authenticated synthetic user: owner approval was not provided for password mutation.",
+    "Valid password recovery delivery: genuine recovery requests were excluded by scope.",
+    "Account creation: new users were excluded by scope."
+  ]
+}
+PASS owned container cleanup
+<shellId: server-actions-phase3-final completed with exit code 0>

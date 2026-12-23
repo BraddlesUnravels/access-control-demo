@@ -2,7 +2,7 @@
 
 **Prepared:** 2026-12-22 (Australia/Melbourne)  
 **Assessment:** AppSec Transition / `BraddlesUnravels/access-control-demo`  
-**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21). Earlier preflight, failed-run and planned-test statements remain as dated context.
+**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21); focused real Server Action dispatch **PASSED** (§22). Earlier preflight, failed-run and planned-test statements remain as dated context.
 **Primary investigation IDs:** `APP-06`, `ACD-01`  
 **Canonical finding register:** `docs/appsec/findings-log.md` (reconciled, history-preserving)
 
@@ -12,17 +12,16 @@ Source bundle `main`: `cac0245260c869661730a27415e222be0ea5ea1c` (provided prior
 
 ## 2. Safety preflight (owner-supplied evidence reviewed)
 
-| Check | Expected / guardrail | Actual evidence | Status |
-|---|---|---|---|
-| Git revision, local modifications | Record HEAD and paths; inspect any modified test code | HEAD `cac0245260c869661730a27415e222be0ea5ea1c`; modified: `package.json`, `supabase/.temp/cli-latest`, `test/app/api/consultations/[id]/route.test.ts`; untracked `docs/appsec/`; SQL scripts and JS runner not listed as modified | PASS for SQL script baseline; record unrelated edits |
-| Docker context | Must be local Colima; not a remote engine | `docker context show` → `colima`; `colima status` running, ARM64/VirtioFS | PASS |
-| Local Supabase stack | Local containers active; no hosted/production database target | `supabase_db_access-control-demo` up and healthy; support containers up; readiness `OK` | PASS (owner-supplied local command output) |
-| Database fixture scope | Only synthetic, disposable local users and consultations | Owner explicitly confirms Supabase contains demo/test data | PASS (owner attestation) |
-| SQL scripts | Three files begin a transaction and end in ROLLBACK in supplied bundle | Source bundle inspected at exact HEAD; owner reports no uncommitted SQL test changes | Reviewed; eligible for local test |
-| SQL runner target | `SUPABASE_DB_CONTAINER` default `supabase_db_access-control-demo` | Environment override `<unset>`; default container exists and healthy in Colima | PASS |
-| Container runner collision | Review default name `access-control-demo-stage`, port 3100, cleanup scope | Static review only | Blocked pending check |
-| Pinned Supabase CLI | Runner uses `npx --yes supabase@2.110.0` by default (may download) vs owner-reported installed `2.111.0` | Static review only | Open |
-
+| Check                             | Expected / guardrail                                                                                     | Actual evidence                                                                                                                                                                                                                     | Status                                               |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Git revision, local modifications | Record HEAD and paths; inspect any modified test code                                                    | HEAD `cac0245260c869661730a27415e222be0ea5ea1c`; modified: `package.json`, `supabase/.temp/cli-latest`, `test/app/api/consultations/[id]/route.test.ts`; untracked `docs/appsec/`; SQL scripts and JS runner not listed as modified | PASS for SQL script baseline; record unrelated edits |
+| Docker context                    | Must be local Colima; not a remote engine                                                                | `docker context show` → `colima`; `colima status` running, ARM64/VirtioFS                                                                                                                                                           | PASS                                                 |
+| Local Supabase stack              | Local containers active; no hosted/production database target                                            | `supabase_db_access-control-demo` up and healthy; support containers up; readiness `OK`                                                                                                                                             | PASS (owner-supplied local command output)           |
+| Database fixture scope            | Only synthetic, disposable local users and consultations                                                 | Owner explicitly confirms Supabase contains demo/test data                                                                                                                                                                          | PASS (owner attestation)                             |
+| SQL scripts                       | Three files begin a transaction and end in ROLLBACK in supplied bundle                                   | Source bundle inspected at exact HEAD; owner reports no uncommitted SQL test changes                                                                                                                                                | Reviewed; eligible for local test                    |
+| SQL runner target                 | `SUPABASE_DB_CONTAINER` default `supabase_db_access-control-demo`                                        | Environment override `<unset>`; default container exists and healthy in Colima                                                                                                                                                      | PASS                                                 |
+| Container runner collision        | Review default name `access-control-demo-stage`, port 3100, cleanup scope                                | Static review only                                                                                                                                                                                                                  | Blocked pending check                                |
+| Pinned Supabase CLI               | Runner uses `npx --yes supabase@2.110.0` by default (may download) vs owner-reported installed `2.111.0` | Static review only                                                                                                                                                                                                                  | Open                                                 |
 
 ## 2A. Local preflight observation — 2026-12-22 (AEDT)
 
@@ -37,15 +36,15 @@ Source bundle `main`: `cac0245260c869661730a27415e222be0ea5ea1c` (provided prior
 
 **Interpretation:** Local test environment readiness passes; no actual authorization outcome observed. `APP-06` remains open/P1, no vulnerability severity assigned. `ACD-01` unchanged. `DEP-01` remains closed.
 
-**Approved next test:** `SUPABASE_DB_CONTAINER=supabase_db_access-control-demo node scripts/run-rls-tests.mjs` from the repository root *after* confirming the executable matches the reviewed commit if the working tree changes. Expected: three SQL suites, 7 + 4 + 8 assertions, explicit PASS summaries, exit code 0, and transactional rollback. A failure should be preserved as raw (sanitized) evidence, not automatically classified as a confirmed exploitable vulnerability. PostgreSQL role impersonation with `set local role` and JWT `sub` GUC simulates an authenticated DB context; passing alone does not validate the real HTTP/PostgREST JWT verification layer.
+**Approved next test:** `SUPABASE_DB_CONTAINER=supabase_db_access-control-demo node scripts/run-rls-tests.mjs` from the repository root _after_ confirming the executable matches the reviewed commit if the working tree changes. Expected: three SQL suites, 7 + 4 + 8 assertions, explicit PASS summaries, exit code 0, and transactional rollback. A failure should be preserved as raw (sanitized) evidence, not automatically classified as a confirmed exploitable vulnerability. PostgreSQL role impersonation with `set local role` and JWT `sub` GUC simulates an authenticated DB context; passing alone does not validate the real HTTP/PostgREST JWT verification layer.
 
 ## 3. SQL suites (historical pre-execution plan; superseded by §7)
 
-| Suite | Security assertion focus | Planned command | Exit status | Observed results |
-|---|---|---|---|---|
-| `rls_checks.sql` | Effective grants, RLS, student/admin ownership, lifecycle, unauthorized TRUNCATE | `npm run test:db` invokes suite as first file | Not run | Not run |
-| `validation_checks.sql` | Constraint/length validation with transactional inserts | Same invocation, second file | Not run | Not run |
-| `access_gate_checks.sql` | Invite privileges, state transitions, redemption, validation | Same invocation, third file | Not run | Not run |
+| Suite                    | Security assertion focus                                                         | Planned command                               | Exit status | Observed results |
+| ------------------------ | -------------------------------------------------------------------------------- | --------------------------------------------- | ----------- | ---------------- |
+| `rls_checks.sql`         | Effective grants, RLS, student/admin ownership, lifecycle, unauthorized TRUNCATE | `npm run test:db` invokes suite as first file | Not run     | Not run          |
+| `validation_checks.sql`  | Constraint/length validation with transactional inserts                          | Same invocation, second file                  | Not run     | Not run          |
+| `access_gate_checks.sql` | Invite privileges, state transitions, redemption, validation                     | Same invocation, third file                   | Not run     | Not run          |
 
 **Important:** All three SQL suites contain writes, even though the supplied versions each end in `ROLLBACK`. The script uses `psql -v ON_ERROR_STOP=1`; early process exit should abort an open connection transaction. This is not authorization for running against non-disposable databases.
 
@@ -66,17 +65,16 @@ Sanitize logs: omit API keys, `supabase status -o env` values, passwords, invite
 Other findings: unchanged.  
 `DEP-01`: CLOSED (unchanged).
 
-
 ## 7. Executed local PostgreSQL authorization tests — 2026-12-22 (AEDT)
 
 **Evidence:** Terminal output pasted directly by the owner. Exact run date assumed from current conversation; exact execution time not supplied. **Command issued at previous checkpoint:** `SUPABASE_DB_CONTAINER=supabase_db_access-control-demo node scripts/run-rls-tests.mjs` (guarded by `docker context show == colima`). **Reported exit:** `SQL suite exit code: 0`. Source baseline `cac0245260c869661730a27415e222be0ea5ea1c` was confirmed in the immediately preceding environment preflight. Database classification: disposable local demo/test data. The application owner executed the tests; assessor did not access the local database directly.
 
-| Suite | Expected | Actual | Result |
-|---|---|---|---|
-| `rls_checks.sql` | Seven blocks checking RLS, grants, ownership, write/role restrictions and lifecycle | All seven numbered blocks completed, `RLS CHECK RESULT: ALL 7 CHECKS PASSED`; `ROLLBACK` | PASS |
-| `validation_checks.sql` | Four blocks checking database-bound text validation | All four numbered blocks completed, `VALIDATION CHECK RESULT: ALL 4 CHECKS PASSED`; `ROLLBACK` | PASS |
-| `access_gate_checks.sql` | Intended access-gate privilege, constraint, redemption and validation checks | All **seven present numbered blocks** completed; summary prints `ALL 8 CHECKS PASSED`, but no check 6 exists; `ROLLBACK` | PASS for executed checks; **count/report defect** |
-| Overall runner | Nonzero on unhandled SQL error; zero on successful execution | `SQL suite exit code: 0` | PASS |
+| Suite                    | Expected                                                                            | Actual                                                                                                                   | Result                                            |
+| ------------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `rls_checks.sql`         | Seven blocks checking RLS, grants, ownership, write/role restrictions and lifecycle | All seven numbered blocks completed, `RLS CHECK RESULT: ALL 7 CHECKS PASSED`; `ROLLBACK`                                 | PASS                                              |
+| `validation_checks.sql`  | Four blocks checking database-bound text validation                                 | All four numbered blocks completed, `VALIDATION CHECK RESULT: ALL 4 CHECKS PASSED`; `ROLLBACK`                           | PASS                                              |
+| `access_gate_checks.sql` | Intended access-gate privilege, constraint, redemption and validation checks        | All **seven present numbered blocks** completed; summary prints `ALL 8 CHECKS PASSED`, but no check 6 exists; `ROLLBACK` | PASS for executed checks; **count/report defect** |
+| Overall runner           | Nonzero on unhandled SQL error; zero on successful execution                        | `SQL suite exit code: 0`                                                                                                 | PASS                                              |
 
 **Actual control observations:** `anon` denied `TRUNCATE consultations`; `authenticated` denied `TRUNCATE profiles`; students could not see another owner's probe row or mutate another student's consultation; admins could see appropriate rows but were prevented from student-only writes; protected insertion and update columns were denied; consultation state timestamps/lifecycle restrictions were enforced; oversized names/reasons rejected; bad/expired/revoked invites and sessions rejected; direct reads of access-gate tables denied to browser-facing roles. Positive controls (allowed student insert, completed/cancelled timestamping, repeated valid redemption preserving expiry) also completed as expected. No unexpected authorization acceptance appeared in the supplied transcript.
 
@@ -96,21 +94,20 @@ Other findings: unchanged.
 
 **Expected HTTP behaviour (NOT OBSERVED):** No invite → login 307, consultation API 401; invalid invite → unlock 401; valid invite → unlock 200 plus cookie, login 200, unauthenticated protected page 307; student/admin authenticated protected page 200; student admin API 403, admin student API 403, admin read API 200; student foreign-row PATCH 404; student create POST 201, completion PATCH 200, cancellation DELETE 200 and repeat DELETE 200; admin readback sees cancelled record. Browser smoke verifies demo-account form filling and password visibility toggle. Further real HTTP Server Action, HEAD/OPTIONS/405 and direct PostgREST/JWT coverage would still remain even if this suite passes.
 
-
 ## 9. Copilot read-only HTTP runner preflight — 2026-12-22 (AEDT)
 
 **Execution state:** BLOCKED, NOT EXECUTED. Source version `cac0245260c869661730a27415e222be0ea5ea1c`. Evidence is an owner-provided Copilot Agent report, not independently observed runtime execution.
 
-| Control | Observation | Implication |
-|---|---|---|
-| Local target | Supabase CLI 2.111.0 reportedly returns `http://127.0.0.1:54321`; DB healthy; Docker context `colima` | Current preflight points locally, but runner needs fail-closed enforcement at execution |
-| Browser | Pinned Playwright Chromium/headless shell reportedly absent | Hard prerequisite before browser smoke |
-| Build capacity | Colima 2 CPU / 2 GiB RAM; nine Supabase containers use ~885 MiB in reported snapshot; AMD64 image on ARM64 | Recommend capacity review; no build failure measured |
-| Publish exposure | Runner builds `${hostPort}:3000`, not `127.0.0.1:${hostPort}:3000` | Restrict Docker publish to loopback |
-| Existing-resource collision | Dedicated `access-control-demo-appsec-20261222` container, image `access-control-demo:appsec-20261222`, and port 3110 reportedly unused | Point-in-time only; recheck immediately before any run; avoid force removing unrelated resources |
-| Persistent fixtures | Stage invite created before build; successful execution redeems invite, creates access visit, establishes sessions, creates a consultation and leaves it cancelled | Approved disposable database only; preserve evidence and track residual fixtures |
-| Credentials/logs | Gate secrets passed as container environment arguments; failures may print command output, response bodies and container logs | Never save raw failure output without sanitization; don't disclose keys, tokens, passwords or cookies |
-| Local docs | Copilot reports missing `findings-log.md` and `integration-test-evidence.md` in current checkout | Reconcile the complete canonical register and this evidence document from the generated package without overwriting newer local history |
+| Control                     | Observation                                                                                                                                                        | Implication                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Local target                | Supabase CLI 2.111.0 reportedly returns `http://127.0.0.1:54321`; DB healthy; Docker context `colima`                                                              | Current preflight points locally, but runner needs fail-closed enforcement at execution                                                 |
+| Browser                     | Pinned Playwright Chromium/headless shell reportedly absent                                                                                                        | Hard prerequisite before browser smoke                                                                                                  |
+| Build capacity              | Colima 2 CPU / 2 GiB RAM; nine Supabase containers use ~885 MiB in reported snapshot; AMD64 image on ARM64                                                         | Recommend capacity review; no build failure measured                                                                                    |
+| Publish exposure            | Runner builds `${hostPort}:3000`, not `127.0.0.1:${hostPort}:3000`                                                                                                 | Restrict Docker publish to loopback                                                                                                     |
+| Existing-resource collision | Dedicated `access-control-demo-appsec-20261222` container, image `access-control-demo:appsec-20261222`, and port 3110 reportedly unused                            | Point-in-time only; recheck immediately before any run; avoid force removing unrelated resources                                        |
+| Persistent fixtures         | Stage invite created before build; successful execution redeems invite, creates access visit, establishes sessions, creates a consultation and leaves it cancelled | Approved disposable database only; preserve evidence and track residual fixtures                                                        |
+| Credentials/logs            | Gate secrets passed as container environment arguments; failures may print command output, response bodies and container logs                                      | Never save raw failure output without sanitization; don't disclose keys, tokens, passwords or cookies                                   |
+| Local docs                  | Copilot reports missing `findings-log.md` and `integration-test-evidence.md` in current checkout                                                                   | Reconcile the complete canonical register and this evidence document from the generated package without overwriting newer local history |
 
 **Observed HTTP assertions:** None. Existing source-defined expected statuses remain listed in §8 and are not test results. Prior successful owner-supplied SQL integration (§7) is unaffected.
 
@@ -123,7 +120,6 @@ The package is present in the checkout; see `findings-log.md` §12. The §9 obse
 **BLOCKED / NOT EXECUTED:** No integration exit status or actual HTTP statuses were collected. The expected statuses in §8 are not results. No Docker build, fixture write, browser installation or resource adjustment was performed. The owner-supplied SQL result in §7 and the route matrix's SQL addendum remain unchanged.
 
 Offline checks: 15 isolated runner-safety unit cases passed using mocked Docker/fetch boundaries. Runner syntax, scoped formatting/lint and TypeScript checks passed. Build failure, health timeout and cleanup ordering were reviewed in source, not exercised against a daemon.
-
 
 ## 11. Independent source review of Phase 2B safety patch — 2026-12-22 (AEDT)
 
@@ -141,12 +137,12 @@ Offline checks: 15 isolated runner-safety unit cases passed using mocked Docker/
 
 **Scope:** Copilot inspected local metadata and the working tree at `cac0245` with uncommitted changes. This is a response to `INDEPENDENT-REVIEW.md`, not a rerun of Phase 2B or an independent approval.
 
-| Boundary | Evidence and result |
-|---|---|
-| Local daemon | `docker context show` returned `colima`. `docker context inspect` and `colima status --profile default --json` independently returned `unix:///Volumes/NetacSSD/colima/default/docker.sock`; the path is a socket. The selector requires the configured context and default Docker profile to agree on one of two exact Unix endpoints (standard home path or this verified custom path). |
-| Builder | `docker buildx ls` showed `colima` running; unqualified `default` and `desktop-linux` could not connect to their respective sockets. `docker buildx inspect colima` reported driver `docker`, endpoint `colima`. With `--host` set to the verified Colima socket, `docker context inspect default` resolved to that socket and `docker buildx inspect default` reported a single running `docker` node, endpoint `default`, BuildKit `v0.30.0`. The runner's read-only selector returned this **host-pinned `default`**, not a separately configured builder. No bootstrap or build. |
-| CI | Unmodified `.github/workflows/container-stage.yml`: hosted Linux configuration uses CLI `2.114.0`, the stage container/image identifiers, port `3100`, and the default local Linux socket. Both profiles retain collision, loopback and created-ID cleanup guards. The success marker `Container integration stage passed:` is emitted only after the stage and cleanup succeed. Checked statically and with mocked target selection; no hosted result. |
-| HTTP evidence definition | Each HTTP status assertion uses a fixed scenario label, not a URL, fixture ID or response body. The second student's initial list supplies a scheduled row. After the expected foreign PATCH `404`, the owner must get `200` from the list endpoint and see the same full row by ID, including lifecycle fields and timestamps. All existing status expectations were compared with the baseline and are unchanged. **None observed over HTTP.** |
+| Boundary                 | Evidence and result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local daemon             | `docker context show` returned `colima`. `docker context inspect` and `colima status --profile default --json` independently returned `unix:///Volumes/NetacSSD/colima/default/docker.sock`; the path is a socket. The selector requires the configured context and default Docker profile to agree on one of two exact Unix endpoints (standard home path or this verified custom path).                                                                                                                                                                                            |
+| Builder                  | `docker buildx ls` showed `colima` running; unqualified `default` and `desktop-linux` could not connect to their respective sockets. `docker buildx inspect colima` reported driver `docker`, endpoint `colima`. With `--host` set to the verified Colima socket, `docker context inspect default` resolved to that socket and `docker buildx inspect default` reported a single running `docker` node, endpoint `default`, BuildKit `v0.30.0`. The runner's read-only selector returned this **host-pinned `default`**, not a separately configured builder. No bootstrap or build. |
+| CI                       | Unmodified `.github/workflows/container-stage.yml`: hosted Linux configuration uses CLI `2.114.0`, the stage container/image identifiers, port `3100`, and the default local Linux socket. Both profiles retain collision, loopback and created-ID cleanup guards. The success marker `Container integration stage passed:` is emitted only after the stage and cleanup succeed. Checked statically and with mocked target selection; no hosted result.                                                                                                                              |
+| HTTP evidence definition | Each HTTP status assertion uses a fixed scenario label, not a URL, fixture ID or response body. The second student's initial list supplies a scheduled row. After the expected foreign PATCH `404`, the owner must get `200` from the list endpoint and see the same full row by ID, including lifecycle fields and timestamps. All existing status expectations were compared with the baseline and are unchanged. **None observed over HTTP.**                                                                                                                                     |
 
 **Isolated validation:** `npm run test:node -- test/scripts/container-runner-safety.test.ts`: **39/39 passed**, exit 0. Cases include both legitimate socket paths, context/profile and pinned-endpoint mismatches, remote and lookalike endpoints, builder overrides, wrong drivers, multiple nodes, missing/inactive metadata, CI defaults, sanitized failures, and changed/missing owner readback. The suite uses test doubles for CLI and fetch; it did not build, contact the application, or run SQL. `node --check` on the runner modules, TypeScript, scoped ESLint and Prettier checks passed.
 
@@ -170,16 +166,16 @@ Offline checks: 15 isolated runner-safety unit cases passed using mocked Docker/
 
 **Repository state:** HEAD was `cac0245260c869661730a27415e222be0ea5ea1c`. Modified tracked files: `.dockerignore`; `package.json`; `browser-smoke.mjs`, `docker.mjs`, `http.mjs`, `run-container-tests.mjs`, and `supabase.mjs` under `scripts/container-tests/`; `supabase/.temp/cli-latest`; and `test/app/api/consultations/[id]/route.test.ts`. Untracked files: `docs/appsec/INDEPENDENT-REVIEW.md`, `appsec-findings-log-reconciled.md`, `findings-log.md`, `integration-test-evidence.md`, and `route-authorization-matrix.md`; `scripts/container-tests/stage-target.mjs`; and `test/scripts/container-runner-safety.test.ts`. The new runner and safety test were unstaged. All established finding IDs and historical entries were retained.
 
-| Area | Current Copilot-reported observation | Evidence limit |
-|---|---|---|
-| Docker/Colima | Context and default profile agreed on the approved custom Unix socket. Host-pinned Buildx `default` had one running local `docker` node. Colima reported 4 CPUs, 2.5 GiB RAM and 100 GiB disk. | Point-in-time metadata; no bootstrap or build |
-| Supabase | Expected nine project containers were running. Port `54321` was published on wildcard IPv4 and IPv6. Runner source requires exactly `http://127.0.0.1:54321`. | External reachability not established; no HTTP probe or database operation |
-| Browser | Playwright `1.62.1` and matching Chromium executable were present. | Launch readiness not tested |
-| Supabase CLI | npm npx and tarball cache entries for `supabase@2.111.0` were present. | Offline execution not independently captured |
-| Gate configuration | `.env.local` contained an enabled gate and two test-only secrets of sufficient length. | Values undisclosed; required variables were not exported in the current shell |
-| Dedicated resources | No dedicated container, appsec-stage-labelled image or port `3110` listener was found. | Point-in-time collision check only |
-| Build cache | Existing Buildx cache was observed. | Ownership not established; no deletion |
-| Runner safeguards | Copilot found all six Phase 2C safeguards, Ubuntu CI defaults and the success marker source-present. | Source inspection, not a test rerun |
+| Area                | Current Copilot-reported observation                                                                                                                                                           | Evidence limit                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Docker/Colima       | Context and default profile agreed on the approved custom Unix socket. Host-pinned Buildx `default` had one running local `docker` node. Colima reported 4 CPUs, 2.5 GiB RAM and 100 GiB disk. | Point-in-time metadata; no bootstrap or build                                 |
+| Supabase            | Expected nine project containers were running. Port `54321` was published on wildcard IPv4 and IPv6. Runner source requires exactly `http://127.0.0.1:54321`.                                  | External reachability not established; no HTTP probe or database operation    |
+| Browser             | Playwright `1.62.1` and matching Chromium executable were present.                                                                                                                             | Launch readiness not tested                                                   |
+| Supabase CLI        | npm npx and tarball cache entries for `supabase@2.111.0` were present.                                                                                                                         | Offline execution not independently captured                                  |
+| Gate configuration  | `.env.local` contained an enabled gate and two test-only secrets of sufficient length.                                                                                                         | Values undisclosed; required variables were not exported in the current shell |
+| Dedicated resources | No dedicated container, appsec-stage-labelled image or port `3110` listener was found.                                                                                                         | Point-in-time collision check only                                            |
+| Build cache         | Existing Buildx cache was observed.                                                                                                                                                            | Ownership not established; no deletion                                        |
+| Runner safeguards   | Copilot found all six Phase 2C safeguards, Ubuntu CI defaults and the success marker source-present.                                                                                           | Source inspection, not a test rerun                                           |
 
 **Owner-confirmed information:** After the cache inspection, the owner confirmed `supabase@2.111.0` CLI availability. No independently captured offline command or exit-code evidence is included here.
 
@@ -189,14 +185,14 @@ No assessment test, Docker build, browser launch, database mutation, infrastruct
 
 **Stage:** Read-only post-resize verification and historical-patch restoration (`appsec-phase2d-history-preservation.patch`). No staging, commits, Docker builds, installs, SQL queries, Supabase resets or HTTP integration requests were performed. Phase 2D-1 (§14) remains unchanged as the earlier 2.5 GiB point-in-time record.
 
-| Check | Read-only result | Exit | Evidence limit |
-|---|---|---|---|
-| Patch restoration | `git apply --check --verbose` and `git apply --verbose` restored `findings-log.md` §15 and `integration-test-evidence.md` §13 cleanly; §16 / §14 preserved | `0` | Restored text references `INDEPENDENT-PHASE2C-REVIEW.md`, which is absent from `docs/appsec/` |
-| Colima profile & allocation | `colima status --profile default --json` and `colima list --json`: `Running`, `aarch64`, `docker`, **4 CPUs**, **`4294967296` bytes (4 GiB RAM)**, **`107374182400` bytes (100 GiB disk)**, socket `unix:///Volumes/NetacSSD/colima/default/docker.sock` | `0` | Allocation metadata only |
-| Docker context & daemon | `docker context show` = `colima`; `docker context inspect colima` matches socket; host-pinned `docker info`: `ncpu=4`, `mem_bytes=4094013440` (~3.81 GiB visible) | `0` | No build or runtime stress test |
-| Host-pinned Buildx `default` | Single running node `default`, Driver `docker`, Endpoint `default`, BuildKit `v0.30.0`, hostname `colima` (no `--bootstrap`) | `0` | Read-only inspection only |
-| Supabase container recovery | All 9 local containers `Up 10 minutes`. `db`, `kong`, `auth`, `studio`, `pg_meta`, `storage`, `realtime`, `inbucket` report `healthy`; `rest` reports `running` / `health=none` | `0` | Docker healthcheck state only; no HTTP or SQL probe executed |
-| Port bindings (gateway/DB) | `kong`: `0.0.0.0:54321->8000/tcp`, `[::]:54321->8000/tcp`; `db`: `0.0.0.0:54322->5432/tcp`, `[::]:54322->5432/tcp` | `0` | Wildcard host binding unchanged; external reachability not established |
+| Check                        | Read-only result                                                                                                                                                                                                                                         | Exit | Evidence limit                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| Patch restoration            | `git apply --check --verbose` and `git apply --verbose` restored `findings-log.md` §15 and `integration-test-evidence.md` §13 cleanly; §16 / §14 preserved                                                                                               | `0`  | Restored text references `INDEPENDENT-PHASE2C-REVIEW.md`, which is absent from `docs/appsec/` |
+| Colima profile & allocation  | `colima status --profile default --json` and `colima list --json`: `Running`, `aarch64`, `docker`, **4 CPUs**, **`4294967296` bytes (4 GiB RAM)**, **`107374182400` bytes (100 GiB disk)**, socket `unix:///Volumes/NetacSSD/colima/default/docker.sock` | `0`  | Allocation metadata only                                                                      |
+| Docker context & daemon      | `docker context show` = `colima`; `docker context inspect colima` matches socket; host-pinned `docker info`: `ncpu=4`, `mem_bytes=4094013440` (~3.81 GiB visible)                                                                                        | `0`  | No build or runtime stress test                                                               |
+| Host-pinned Buildx `default` | Single running node `default`, Driver `docker`, Endpoint `default`, BuildKit `v0.30.0`, hostname `colima` (no `--bootstrap`)                                                                                                                             | `0`  | Read-only inspection only                                                                     |
+| Supabase container recovery  | All 9 local containers `Up 10 minutes`. `db`, `kong`, `auth`, `studio`, `pg_meta`, `storage`, `realtime`, `inbucket` report `healthy`; `rest` reports `running` / `health=none`                                                                          | `0`  | Docker healthcheck state only; no HTTP or SQL probe executed                                  |
+| Port bindings (gateway/DB)   | `kong`: `0.0.0.0:54321->8000/tcp`, `[::]:54321->8000/tcp`; `db`: `0.0.0.0:54322->5432/tcp`, `[::]:54322->5432/tcp`                                                                                                                                       | `0`  | Wildcard host binding unchanged; external reachability not established                        |
 
 HTTP integration remains **BLOCKED / NOT EXECUTED**. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1** (local PostgreSQL verification completed, §7); `DEP-01` remains **CLOSED**. See `findings-log.md` §17. No finding reclassified.
 
@@ -204,12 +200,12 @@ HTTP integration remains **BLOCKED / NOT EXECUTED**. `ACD-01` remains **OPEN/P1*
 
 **Milestone:** Phase 2D preparation completed; HTTP execution separately authorized but not yet performed.
 
-| Boundary | Authorized preparation evidence | Exit | Result |
-|---|---|---:|---|
-| Approved source | Clean detached worktree `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`; tracked and untracked source clean | `0` | PASS |
-| Dependency linkage | `/tmp/acd-appsec-f429ff7/node_modules` symlinked to `/Volumes/NetacSSD/code/access-control-demo/node_modules` and its resolved target was verified | `0` | PASS |
-| Browser readiness | Pinned Playwright `1.62.1` launched and closed Chromium successfully | `0` | PASS |
-| Supabase CLI readiness | Offline `supabase@2.111.0` executed successfully; exact local API origin `http://127.0.0.1:54321` and required key presence were confirmed without recording values | `0` | PASS |
+| Boundary               | Authorized preparation evidence                                                                                                                                     | Exit | Result |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---: | ------ |
+| Approved source        | Clean detached worktree `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`; tracked and untracked source clean                                 |  `0` | PASS   |
+| Dependency linkage     | `/tmp/acd-appsec-f429ff7/node_modules` symlinked to `/Volumes/NetacSSD/code/access-control-demo/node_modules` and its resolved target was verified                  |  `0` | PASS   |
+| Browser readiness      | Pinned Playwright `1.62.1` launched and closed Chromium successfully                                                                                                |  `0` | PASS   |
+| Supabase CLI readiness | Offline `supabase@2.111.0` executed successfully; exact local API origin `http://127.0.0.1:54321` and required key presence were confirmed without recording values |  `0` | PASS   |
 
 **Evidence source:** Owner-authorized preparation results supplied for this assessment phase, with the source SHA, exact detached worktree path and target identities above. These were preparation checks only: no HTTP suite, Docker build, application-container start, invite redemption, authentication session, consultation mutation or cleanup operation was performed.
 
@@ -223,11 +219,11 @@ HTTP integration remains **BLOCKED / NOT EXECUTED**. `ACD-01` remains **OPEN/P1*
 
 **Copilot-reported side-effect boundary:** No HTTP runner invocation, Docker image build, application-container creation, browser smoke, synthetic fixture creation or modification, or application authorization observation occurred. No infrastructure or application resource was changed during the interrupted attempt according to that report.
 
-| Recovery check | Evidence class | Actual result | Exit |
-|---|---|---|---:|
-| Frozen source identity | Read-only Git comparison | Main HEAD and detached `/tmp/acd-appsec-f429ff7` worktree both `f429ff719f6180466e0e8e4ee775b07358ba6243`; detached tracked/untracked status clean | `0` |
-| Reviewed helper continuity | Independently compared frozen file to `f429ff7` | `scripts/container-tests/supabase.mjs` matched the approved checkpoint byte-for-byte; helper was not modified | `0` |
-| Corrected credential preflight | Single authorized read-only execution from the detached worktree | `getSupabaseEnvironment({ cliVersion: '2.111.0', dockerHost: 'unix:///Volumes/NetacSSD/colima/default/docker.sock' })` verified exact `http://127.0.0.1:54321` origin and required key presence | `0` |
+| Recovery check                 | Evidence class                                                   | Actual result                                                                                                                                                                                   | Exit |
+| ------------------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---: |
+| Frozen source identity         | Read-only Git comparison                                         | Main HEAD and detached `/tmp/acd-appsec-f429ff7` worktree both `f429ff719f6180466e0e8e4ee775b07358ba6243`; detached tracked/untracked status clean                                              |  `0` |
+| Reviewed helper continuity     | Independently compared frozen file to `f429ff7`                  | `scripts/container-tests/supabase.mjs` matched the approved checkpoint byte-for-byte; helper was not modified                                                                                   |  `0` |
+| Corrected credential preflight | Single authorized read-only execution from the detached worktree | `getSupabaseEnvironment({ cliVersion: '2.111.0', dockerHost: 'unix:///Volumes/NetacSSD/colima/default/docker.sock' })` verified exact `http://127.0.0.1:54321` origin and required key presence |  `0` |
 
 The corrected command printed only `PASS: Local Supabase origin and required key presence verified.`; no credential value, raw CLI output or exception detail appeared in the new terminal output or this evidence. The helper captured stdout/stderr in memory and performed its existing exact-origin and key-presence checks.
 
@@ -249,13 +245,13 @@ This entry records authorization and clears the network-condition blocker only. 
 
 **Sanitized procedure and source identity:** From `/tmp/acd-appsec-f429ff7`, an allowlisted inline Node preflight imported the reviewed `stage-target.mjs`, `docker.mjs`, and `supabase.mjs` helpers. It checked main and frozen revisions, clean frozen status, the dependency symlink, the exact Colima target, `access-control-demo` Supabase identity, local origin/key presence, project gateway identity, dedicated-resource collisions and port `127.0.0.1:3110`. The main and frozen revision was `f429ff719f6180466e0e8e4ee775b07358ba6243`; the frozen tracked/untracked status was clean. The preflight did not print credentials or raw Supabase environment output.
 
-| Preflight boundary | Expected | Observed / stage reached | Exit |
-|---|---|---|---:|
-| Frozen source and dependencies | Main and detached HEAD match the approved SHA; detached worktree clean; dependency symlink resolves to main `node_modules` | All checks passed | `0` within preflight |
-| Docker context target | `getStageTarget()` accepts the approved `colima` context and pinned socket | `docker context show` under the approved launcher-equivalent allowlisted environment returned `default`; `getStageTarget()` raised `Unexpected active Docker context` | `1` |
-| Local Supabase | Exact `http://127.0.0.1:54321` origin, required key presence and matching project gateway | Not reached in this fresh preflight because execution stopped at the Docker-context guard | Not run |
-| Dedicated resources | No named container, dedicated image/tag/label or listener on port `3110` | Post-failure read-only check found no `access-control-demo-appsec-20261222` container, no `access-control-demo:appsec-20261222` tag or stage label, and port `3110` available; this check did not mutate resources | `0` |
-| HTTP stages | Access gate, browser, authentication, role, ownership and lifecycle assertions | Not reached; runner was not invoked | Not run |
+| Preflight boundary             | Expected                                                                                                                   | Observed / stage reached                                                                                                                                                                                           |                 Exit |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------: |
+| Frozen source and dependencies | Main and detached HEAD match the approved SHA; detached worktree clean; dependency symlink resolves to main `node_modules` | All checks passed                                                                                                                                                                                                  | `0` within preflight |
+| Docker context target          | `getStageTarget()` accepts the approved `colima` context and pinned socket                                                 | `docker context show` under the approved launcher-equivalent allowlisted environment returned `default`; `getStageTarget()` raised `Unexpected active Docker context`                                              |                  `1` |
+| Local Supabase                 | Exact `http://127.0.0.1:54321` origin, required key presence and matching project gateway                                  | Not reached in this fresh preflight because execution stopped at the Docker-context guard                                                                                                                          |              Not run |
+| Dedicated resources            | No named container, dedicated image/tag/label or listener on port `3110`                                                   | Post-failure read-only check found no `access-control-demo-appsec-20261222` container, no `access-control-demo:appsec-20261222` tag or stage label, and port `3110` available; this check did not mutate resources |                  `0` |
+| HTTP stages                    | Access gate, browser, authentication, role, ownership and lifecycle assertions                                             | Not reached; runner was not invoked                                                                                                                                                                                |              Not run |
 
 The exact pinned Colima and default-context socket endpoints were both `unix:///Volumes/NetacSSD/colima/default/docker.sock`, but the approved launcher-equivalent environment made `docker context show` report `default`. The reviewed helper requires `colima`, so the fail-closed gate stopped the attempt rather than bypassing or changing the launcher or runner.
 
@@ -269,20 +265,20 @@ The exact pinned Colima and default-context socket endpoints were both `unix:///
 
 **Overall result:** **FAIL.** The single authorized HTTP integration execution ran from clean `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`. The corrected inline child environment omitted `DOCKER_HOST`, retained `DOCKER_CONTEXT=colima`, verified active context `colima` and endpoint `unix:///Volumes/NetacSSD/colima/default/docker.sock`, preserved allowlisted gate-secret transfer, and invoked the unchanged reviewed runner once. Launcher exit was `1`; the runner success marker was absent.
 
-| Stage / scenario | Expected | Observed |
-|---|---:|---:|
-| Preflight, image build, container startup | PASS | PASS |
-| Application health | 2xx / `ok` | `200` / `ok` |
-| Supabase Auth health | 2xx | `200` |
-| Public entry page | `200` | `200` |
-| Login without invite | `307` | `307` |
-| Consultation list without invite | `401` | `401` |
-| Invalid invite | `401` | `401` |
-| Stage invite insert | `201` | `201` |
-| Valid invite redemption | `200` | `200` |
-| Invited login page | `200` | `200` |
-| Browser smoke | PASS | PASS |
-| Invite without login | `307` | No HTTP response; authentication stage failed |
+| Stage / scenario                          |   Expected |                                      Observed |
+| ----------------------------------------- | ---------: | --------------------------------------------: |
+| Preflight, image build, container startup |       PASS |                                          PASS |
+| Application health                        | 2xx / `ok` |                                  `200` / `ok` |
+| Supabase Auth health                      |        2xx |                                         `200` |
+| Public entry page                         |      `200` |                                         `200` |
+| Login without invite                      |      `307` |                                         `307` |
+| Consultation list without invite          |      `401` |                                         `401` |
+| Invalid invite                            |      `401` |                                         `401` |
+| Stage invite insert                       |      `201` |                                         `201` |
+| Valid invite redemption                   |      `200` |                                         `200` |
+| Invited login page                        |      `200` |                                         `200` |
+| Browser smoke                             |       PASS |                                          PASS |
+| Invite without login                      |      `307` | No HTTP response; authentication stage failed |
 
 The execution did not reach authenticated sessions, student/admin role checks, cross-student ownership denial, owner readback, consultation creation/lifecycle, or administrator readback. No ownership or mutation-state assertion was therefore observed beyond the earlier unauthenticated access-gate denials.
 
@@ -298,22 +294,58 @@ This failed run does not establish an application authorization defect. It only 
 
 The corrected launcher omitted `DOCKER_HOST`, retained `DOCKER_CONTEXT=colima`, verified `docker context show` as `colima` and endpoint `unix:///Volumes/NetacSSD/colima/default/docker.sock`, and enforced the baseline plus exact diagnostic file hashes. It used container `access-control-demo-appsec-20261223`, image label `access-control-demo:appsec-20261223`, and loopback port `127.0.0.1:3111`; dedicated resource and port checks found no collision.
 
-| Scenario | Expected | Observed |
-|---|---:|---:|
-| Health | 2xx / Auth 2xx | App `200/ok`; Auth `200` |
-| Access gate | Public `200`; login without invite `307`; list without invite `401`; invalid invite `401` | All matched |
-| Invite flow | Insert `201`; redemption `200`; invited login `200` | All matched |
-| Browser smoke | PASS | PASS |
-| Invite without login | `307` with 20-second timeout override | `307` |
-| Authenticated pages | Student `200`; admin `200` | Both matched |
-| Student ownership scope | Both student lists `200`, distinct owner sets | Passed |
-| Role boundaries | Student→admin `403`; admin→student `403`; admin cross-owner list `200` | All matched |
-| Cross-student mutation | PATCH `404`; owner readback `200` and row unchanged | Passed |
-| Lifecycle | Create `201`; complete `200`; cancel `200`; repeat cancel `200` | All matched |
-| Administrator readback | `200` and cancelled row visible | Passed |
+| Scenario                |                                                                                  Expected |                 Observed |
+| ----------------------- | ----------------------------------------------------------------------------------------: | -----------------------: |
+| Health                  |                                                                            2xx / Auth 2xx | App `200/ok`; Auth `200` |
+| Access gate             | Public `200`; login without invite `307`; list without invite `401`; invalid invite `401` |              All matched |
+| Invite flow             |                                       Insert `201`; redemption `200`; invited login `200` |              All matched |
+| Browser smoke           |                                                                                      PASS |                     PASS |
+| Invite without login    |                                                     `307` with 20-second timeout override |                    `307` |
+| Authenticated pages     |                                                                Student `200`; admin `200` |             Both matched |
+| Student ownership scope |                                             Both student lists `200`, distinct owner sets |                   Passed |
+| Role boundaries         |                    Student→admin `403`; admin→student `403`; admin cross-owner list `200` |              All matched |
+| Cross-student mutation  |                                       PATCH `404`; owner readback `200` and row unchanged |                   Passed |
+| Lifecycle               |                           Create `201`; complete `200`; cancel `200`; repeat cancel `200` |              All matched |
+| Administrator readback  |                                                           `200` and cancelled row visible |                   Passed |
 
 No request-failure classification was emitted because the previously failing request returned `307` within the 20-second bound. Runner and launcher exit codes were both `0`, and the container-integration success marker was present.
 
 **Cleanup and persistence:** The runner reported `PASS owned container cleanup`. Post-run verification found no `access-control-demo-appsec-20261223` container, no dedicated image tag and no listener on `3111`; one untagged stage-labelled image remained, as did one newly created access-invite fixture. The created consultation reached and remained `cancelled`, including successful idempotent repeated cancellation; no fixture deletion or reset was performed. Existing previous-run fixtures/images and caches were untouched. A separate reason-pattern consultation count failed to return a usable read-only result, so fixture disposition relies on the successful `201`/completion/cancellation/readback assertions rather than that follow-up count.
 
 This evidence validates the tested local HTTP paths and ownership/state assertions only. It does not alter `ACD-01`, `APP-06`, `DEP-01`, or another finding disposition; hosted, JWT/PostgREST, CSRF and untested boundaries remain outstanding for independent review.
+
+## 22. Phase 3 Server Action framework authorization — 2026-12-23 (AEDT)
+
+**Overall result:** **PASS.** The focused production-container harness executed from baseline checkpoint `46dfda57cb40f4d29740b0dc584408f749224665` in `/Volumes/NetacSSD/code/.appsec-worktrees/acd-server-actions-20261223`, with the Phase 3 harness and documentation present as worktree changes. The test application was built once for the successful run as an `linux/amd64` Next.js production image, published only on `127.0.0.1:3114`, and connected to the established local Supabase stack. Application health returned `200/ok`; the Supabase-backed stage invite insertion returned `201`. The original successful-run output is retained separately in `docs/appsec/evidence/phase3-successful-run-primary.txt`.
+
+**Dispatch provenance and attacker capability:** Playwright loaded the actual rendered login, sign-up, forgot-password and update-password forms with a valid invitation. Each operation was submitted through the form so Next.js supplied a fresh build-specific `Next-Action` identifier and the framework-generated request body. The harness retained those payloads in memory, replayed them without changing the action identifier or protocol, and used separate cookie states for no invitation, a tampered invitation, and a valid invitation. Raw action identifiers, payloads, invite values, cookies and tokens were not logged or recorded. The sign-out form was captured from the real protected page after one permitted synthetic-student login.
+
+**Final command class:** The final run invoked `scripts/container-tests/server-action-authorization.mjs` with `node --env-file=...`, the approved local Colima context, `CONTAINER_NAME=access-control-demo-appsec-20261226`, `CONTAINER_IMAGE=access-control-demo:appsec-20261226`, `CONTAINER_PORT=3114`, and the pinned offline Supabase CLI version. The harness enforced the local target, dedicated-name, loopback-port and image-label safeguards from the established Phase 2D helpers. No credential values, invitation values, cookies, tokens or raw action bodies were emitted.
+
+| Action                       | Actor / invitation and authentication state                            | Security requirement                                   | Expected                                      | Actual                                                                                                                                                                    | Outcome | Evidence type                          |
+| ---------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | -------------------------------------- |
+| `signInAction`               | No invitation; no Supabase authentication                              | Invitation is required before authentication           | Deny before login                             | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth/access-gate cookie mutation                                                     | PASS    | Real local Server Action HTTP dispatch |
+| `signInAction`               | Tampered invitation; no Supabase authentication                        | Invalid invitation is rejected                         | Deny before login                             | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `signInAction`               | Valid invitation; no Supabase authentication                           | Valid invite alone does not authenticate               | Safe form validation; no session creation     | `200`; invalid-email action result rendered; no auth/access-gate cookie mutation                                                                                          | PASS    | Real local Server Action HTTP dispatch |
+| `signInAction`               | Valid invitation; existing synthetic student initially unauthenticated | Permit only valid credentials after invitation         | Authenticate and enter protected area         | `/protected` reached and Supabase auth cookie established by the actual action                                                                                            | PASS    | Real local Server Action HTTP dispatch |
+| `signUpAction`               | No invitation; no Supabase authentication                              | Invitation is required before account creation         | Deny before sign-up                           | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `signUpAction`               | Tampered invitation; no Supabase authentication                        | Invalid invitation is rejected                         | Deny before sign-up                           | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `signUpAction`               | Valid invitation; no Supabase authentication                           | Invalid input cannot create an account                 | Safe form validation; no account/auth effect  | `200`; invalid-email action result rendered; no auth/access-gate cookie mutation                                                                                          | PASS    | Real local Server Action HTTP dispatch |
+| `requestPasswordResetAction` | No invitation; no Supabase authentication                              | Invitation is required before recovery initiation      | Deny before recovery request                  | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `requestPasswordResetAction` | Tampered invitation; no Supabase authentication                        | Invalid invitation is rejected                         | Deny before recovery request                  | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `requestPasswordResetAction` | Valid invitation; no Supabase authentication                           | Invalid input cannot initiate recovery                 | Safe form validation; no recovery/auth effect | `200`; invalid-email action result rendered; no auth/access-gate cookie mutation                                                                                          | PASS    | Real local Server Action HTTP dispatch |
+| `updatePasswordAction`       | No invitation; no Supabase authentication                              | Invitation and authenticated user are required         | Deny before password update                   | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `updatePasswordAction`       | Tampered invitation; no Supabase authentication                        | Invalid invitation is rejected                         | Deny before password update                   | Action RSC response `200`, framework redirect target `/`; no action error marker; no auth cookie mutation                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `updatePasswordAction`       | Valid invitation; no Supabase authentication                           | A current authenticated user is required               | Reject before password mutation               | `200`; expired/invalid reset-session result rendered; no auth/access-gate cookie mutation                                                                                 | PASS    | Real local Server Action HTTP dispatch |
+| `signOutAction`              | No invitation; synthetic student authenticated                         | Invitation is intentionally not required for sign-out  | Clear current session and redirect            | Action response `200`, framework redirect target `/auth/login`; Supabase auth-cookie clear headers observed; after restoring the gate cookie, `/protected` returned `307` | PASS    | Real local Server Action HTTP dispatch |
+| `signOutAction`              | No invitation; no Supabase authentication                              | Sign-out may run without invitation or current session | Safe idempotent dispatch; no session creation | `307` redirect to `/auth/login`; no auth/access-gate cookie mutation                                                                                                      | PASS    | Real local Server Action HTTP dispatch |
+
+**Security conclusion:** No unauthorized authentication was observed, and missing or tampered invitations prevented the tested action-specific markers from being reached. Next.js represented invitation denials as `200` React Server Component action responses with the framework redirect target `/`, not as `401`/`403`; operation-specific validation or reset-session errors were absent from those responses. Valid-invitation negative cases reached the intended invalid-input or invalid-session paths without an authentication-cookie mutation. `signOutAction` remained independent of the invitation gate and the observed session cookie was absent after sign-out.
+
+`issuedSupabaseAuthCookie` means that a Supabase authentication-cookie `Set-Cookie` mutation was observed. It does not distinguish issuance from deletion. For authenticated sign-out, the final aggregate reports `true` because the response carried a cookie mutation; the separate post-action cookie inspection established that no `sb-*` cookie remained.
+
+**Side effects and cleanup:** One disposable stage invite insert returned `201` in each of the initial harness attempt, the corrected harness attempt and the successful retained-evidence attempt. The two earlier attempts were classified as harness failures: a 14-character password triggered the application's 15-character minimum instead of the expected unauthenticated-session path; then a raw `;replace` suffix in Next.js's action redirect header failed a harness string comparison. Both corrective reruns were explicitly owner-authorized, and no unapproved automatic retry occurred. Each run reported `PASS owned container cleanup`; no corresponding container or loopback listener remained. Three stage-labelled untagged images were independently listed after the runs. No retained post-run database inventory independently proves the final invite/visit fixture count. No user-creation, recovery-delivery or password-changing request was intentionally submitted; the sign-up and recovery cases used invalid input, and the password-update case lacked an authenticated user. The tests did not independently inspect user tables, mailbox delivery or password state.
+
+**Limitations / not tested:** No authenticated-user password mutation was attempted because that required separate owner approval. No valid recovery request, recovery email or account creation was attempted, and no independent account, mailbox or password-state verification was performed. Direct JWT/PostgREST, hosted endpoint, CSRF and broader route/method coverage were not performed. Positive login/logout required explicit approval for the final retained-evidence run and used only the existing synthetic demo account. An immutable final image digest or other cryptographic build-input manifest was not retained, so this evidence does not establish immutable build provenance.
+
+**Disposition:** `ACD-01` remains **OPEN/P1**. Phase 3 closes the real-framework Server Action invitation gap for the five defined actions in this local build, but does not close hosted coverage, authenticated password mutation, CSRF, direct Supabase/PostgREST (`APP-06`) or other untested route/method boundaries. `APP-06`, `DEP-01` and all unrelated findings remain unchanged.
