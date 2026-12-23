@@ -1,11 +1,11 @@
 # Access-control demo — running AppSec findings log
 
 **Assessment owner:** Application owner / authorized assessment team  
-**Last updated:** 2026-12-22 (Australia/Melbourne)  
+**Last updated:** 2026-12-23 (Australia/Melbourne)
 **Application repository:** `BraddlesUnravels/access-control-demo`  
 **Infrastructure repository:** `BraddlesUnravels/iac`  
 **Repository destination for this document:** `docs/appsec/findings-log.md`  
-**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); local container HTTP integration remains blocked/not executed; hosted authorization, IAM, and telemetry investigations remain open.
+**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); the 2026-12-23 diagnostic local container HTTP suite completed successfully with exit 0, validated role/ownership/lifecycle assertions and owned-container cleanup. Broader hosted authorization, IAM and telemetry investigations remain open.
 
 > **Purpose:** This is the canonical, append-maintained assessment ledger. Preserve evidence, state, and history as findings evolve. Investigation priority is **not** vulnerability severity. A code-confirmed design characteristic is **not** equivalent to a demonstrated production exploit.
 
@@ -45,9 +45,9 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 **Severity:** Unassigned for all entries. **Priority:** Investigation order only.
 
-| ID | Priority | Current status (2026-12-22) | Evidence level | What needs checking |
+| ID | Priority | Current status (2026-12-23) | Evidence level | What needs checking |
 |---|---|---|---|---|
-| ACD-01 | P1 | OPEN; source review complete, container HTTP testing blocked/not executed | Source + reported mock tests + deployment provenance; no observed HTTP integration results | Access-gate enforcement across routes, APIs, Server Actions and both published hostnames; negative HTTP tests |
+| ACD-01 | P1 | OPEN; source review complete and defined local container HTTP authorization suite passed | Source + mock tests + deployment provenance + observed local HTTP integration exit 0 | Broader route/API/Server Action coverage and both published hostnames; hosted negative HTTP tests |
 | APP-06 | P1 | OPEN; tested local PostgreSQL controls validated; JWT/PostgREST and hosted policies unverified | Source + owner-supplied local SQL integration transcript (18 implemented blocks; exit 0) | Direct Supabase authentication/PostgREST boundary, effective hosted policies and invite contract |
 | APP-07 | P1 | Confirmed intentional design; consequence unverified | Source | Demo credentials made available to valid invite holders; confirm only synthetic isolated records and no credential reuse |
 | APP-08 | P2 | Confirmed source design limitation | Source + tests | Positive invite-session cache allows up to 60 minutes of post-revocation acceptance; define acceptable revocation SLA |
@@ -60,9 +60,9 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 ### ACD-01 — Invite gate route/host enforcement
 
-**Evidence:** `proxy.ts`; `lib/access-gate/proxy.ts`; `lib/access-gate/require-session.ts`; `app/api/consultations/route.ts`; `app/api/consultations/[id]/route.ts`; `app/api/admin/consultations/route.ts`; `app/auth/actions.ts`. Separate route-level guards exist for sensitive APIs. Next.js Server Action traffic bypasses one proxy gate check but sensitive auth actions add their own invite validation.  
-**Unverified:** Real deployed HTTP responses by actor/role, including the custom domain and ACA platform hostname; whether a server entry point escapes enforcement.  
-**Next:** Execute safe, approved cases from `route-authorization-matrix.md`; do not claim a bypass without an observed unauthorized response.
+**Evidence:** `proxy.ts`; `lib/access-gate/proxy.ts`; `lib/access-gate/require-session.ts`; `app/api/consultations/route.ts`; `app/api/consultations/[id]/route.ts`; `app/api/admin/consultations/route.ts`; `app/auth/actions.ts`. Separate route-level guards exist for sensitive APIs. Next.js Server Action traffic bypasses one proxy gate check but sensitive auth actions add their own invite validation. The 2026-12-23 local diagnostic container run passed access-gate, browser, authenticated student/admin, role-boundary, cross-student denial/readback, consultation lifecycle and administrator-readback assertions with exit 0; see `integration-test-evidence.md` §21.
+**Unverified:** Real deployed HTTP responses by actor/role, including the custom domain and ACA platform hostname; broader Server Action and CSRF coverage; whether an untested server entry point escapes enforcement.
+**Next:** Independently review the successful local evidence, then identify separately authorized hosted or broader-framework cases; do not claim a bypass without an observed unauthorized response.
 
 ### APP-06 — Direct Supabase authorization boundary
 
@@ -313,3 +313,49 @@ No assessment test, build, database mutation, infrastructure change, dependency 
 - **Historical continuity:** Phase 2D-1 (§16) remains unmodified as the point-in-time 2.5 GiB preflight record.
 
 HTTP integration remains **BLOCKED / NOT EXECUTED**. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1** with completed local PostgreSQL verification; `DEP-01` remains **CLOSED**. No finding status, priority or severity changed.
+
+## 18. Phase 2D preparation completion — 2026-12-23 (AEDT)
+
+**Milestone:** Phase 2D preparation completed; HTTP execution separately authorized but not yet performed.
+
+**Source and evidence:** Approved source SHA `f429ff719f6180466e0e8e4ee775b07358ba6243` in the clean detached worktree `/tmp/acd-appsec-f429ff7`. The repository owner supplied the three successful preparation results and explicitly authorized a later single local HTTP integration attempt. No HTTP request, build, fixture creation or container execution was performed by these preparation checks.
+
+| Preparation check | Observed exit code | Evidence and result |
+|---|---:|---|
+| Clean detached worktree and dependency linkage | `0` | Detached worktree revision matched the approved SHA; tracked and untracked source files were clean; `node_modules` was a symlink resolving to the existing main-repository dependencies |
+| Pinned Playwright browser readiness | `0` | Playwright `1.62.1` launched and closed Chromium successfully |
+| Offline Supabase CLI and local-target readiness | `0` | `supabase@2.111.0` executed successfully from the existing offline cache; the local API origin `http://127.0.0.1:54321` and required key presence were confirmed without recording key values |
+
+**Expected residual artifacts:** The clean detached worktree and its dependency symlink remain; existing Playwright and npm cache entries remain. No Phase 2D preparation container, application image, invite, session, consultation, build output or cleanup action was created by these checks. The main repository's pre-existing `package.json` and `supabase/.temp/cli-latest` modifications were not changed.
+
+`ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; `DEP-01` remains **CLOSED**. All other investigations and dispositions remain unchanged. No vulnerability, severity or finding-status transition was established.
+
+## 19. Phase 2D preflight interruption and credential-handling recovery — 2026-12-23 (AEDT)
+
+**Process milestone:** The previously authorized local HTTP attempt remained **BLOCKED — NOT EXECUTED**. During the original preparation check, development credential material from the local Supabase CLI appeared in the Copilot terminal transcript because the installed output format bypassed an expected redaction pattern. The owner identified those values as development/demo credentials. No HTTP runner invocation, image build, container creation, browser smoke, fixture creation/mutation or application authorization observation occurred, and no external compromise or application vulnerability is inferred.
+
+**Recovery evidence:** The reviewed `getSupabaseEnvironment({ cliVersion, dockerHost })` helper in `/tmp/acd-appsec-f429ff7/scripts/container-tests/supabase.mjs` matched the approved checkpoint byte-for-byte (comparison exit `0`). Its single authorized read-only execution verified exact API origin `http://127.0.0.1:54321` and required key presence in memory, printed no credential values or raw exception details, and exited `0` with the fixed PASS message. The detached worktree remained at `f429ff719f6180466e0e8e4ee775b07358ba6243` and clean.
+
+The current `/tmp/acd-appsec-f429ff7` worktree remains unchanged and valid for the checkpoint. Future assessment worktrees will use `/Volumes/NetacSSD/code/.appsec-worktrees/<descriptive-worktree-name>/`; this convention is not authorization to create that directory or another worktree.
+
+Supabase host ports remain wildcard-bound, and trusted/isolated network status has not been established. The HTTP attempt therefore remains conditional and unexecuted. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; `APP-07`–`APP-10`, `AZ-02`–`AZ-05` are unchanged; `DEP-01` remains **CLOSED**. No new finding or severity was added.
+
+## 20. Phase 2D preflight stop milestone — 2026-12-23 (AEDT)
+
+The owner confirmed isolated private networking, satisfying the previously outstanding network condition. A single fail-closed preflight was then performed for the approved clean detached worktree at `f429ff719f6180466e0e8e4ee775b07358ba6243`, but it exited `1` before `scripts/container-tests/run-container-tests.mjs` was invoked: under the approved launcher-equivalent allowlisted environment, `docker context show` returned `default` while the reviewed target guard required `colima`. Read-only follow-up found no dedicated container, image/tag/label or `127.0.0.1:3110` listener.
+
+No HTTP, browser, authentication, authorization, ownership, mutation or cleanup assertion was executed; no application resource or fixture was created. The runner, launcher, fixtures and configuration were not modified, and no retry was performed. This milestone does not establish an application vulnerability or validate an authorization control. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; `DEP-01` remains **CLOSED**; all other investigations and severities remain unchanged pending independent AppSec review.
+
+## 21. Phase 2D corrected-launcher HTTP execution — 2026-12-23 (AEDT)
+
+The Docker-context-only launcher correction passed: `docker context show` returned `colima` and its endpoint matched the approved socket after omitting `DOCKER_HOST`. The unchanged runner then executed once. Access-gate denials, stage invite creation/redemption, invited login, application/Auth health and browser smoke passed. The authentication stage failed because `GET /protected` with a valid gate cookie but no login expected `307` and returned no HTTP response.
+
+Owned-container cleanup passed; no container or `127.0.0.1:3110` listener remained. One stage-labelled image and one newly created `Container stage integration` invite remain; no consultation fixture was created. No authenticated role, ownership, mutation or administrator-readback scenario was reached, and no retry or cleanup bypass occurred. Launcher/runner exit was `1`; the success marker was absent. This evidence does not establish a vulnerability or change `ACD-01`, `APP-06`, `DEP-01` or any other finding disposition.
+
+## 22. Phase 2D successful diagnostic HTTP checkpoint — 2026-12-23 (AEDT)
+
+One owner-authorized diagnostic run used an isolated worktree derived from `f429ff719f6180466e0e8e4ee775b07358ba6243` and changed only the container runner's request-timeout behavior: the 5-second default was retained, a 20-second override was applied only to `Invite without login`, and request failures gained sanitized category plus elapsed-time reporting. The corrected launcher selected `colima`, verified its approved socket, and enforced the exact two-file source diff.
+
+All existing local HTTP stages passed: health, access-gate denial/redemption, browser smoke, authenticated student/admin pages, ownership-scoped lists, role boundaries, cross-student `404` with unchanged owner readback, create/complete/cancel/repeated-cancel lifecycle, and administrator readback. Runner and launcher exited `0`, the success marker was present, and the run-owned container was removed. One stage-labelled image and one newly created invite remained; the consultation remained `cancelled`, and no cleanup or retry beyond runner-owned behavior occurred.
+
+`ACD-01` remains **OPEN/P1** because this checkpoint validates only the defined local scope and does not cover hosted hostnames, broader Server Actions, direct JWT/PostgREST, CSRF or all route combinations. `APP-06` remains **OPEN/P1**; `DEP-01` remains **CLOSED**; all other IDs and historical entries are preserved unchanged.

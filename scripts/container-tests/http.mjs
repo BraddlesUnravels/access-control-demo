@@ -1,6 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { StageError } from './docker.mjs';
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 5_000;
+
 export class CookieJar {
   constructor(entries = []) {
     this.cookies = new Map(entries);
@@ -81,7 +83,12 @@ export const waitForHealth = async (url) => {
   );
 };
 
-const request = async (url, init = {}, cookieJar) => {
+const request = async (
+  url,
+  init = {},
+  cookieJar,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+) => {
   const headers = new Headers(init.headers);
   const cookieHeader = cookieJar?.toRequestHeader();
 
@@ -93,12 +100,23 @@ const request = async (url, init = {}, cookieJar) => {
     ...init,
     headers,
     redirect: 'manual',
-    signal: AbortSignal.timeout(5_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   cookieJar?.applySetCookieHeaders(response.headers);
 
   return response;
+};
+
+const classifyRequestFailure = (error) => {
+  if (error && typeof error === 'object' && 'name' in error) {
+    if (error.name === 'TimeoutError') return 'timeout';
+    if (error.name === 'AbortError') return 'abort';
+  }
+
+  if (error instanceof TypeError) return 'transport failure';
+
+  return 'other';
 };
 
 export const assertStatus = async (
@@ -107,13 +125,18 @@ export const assertStatus = async (
   expectedStatus,
   init = {},
   cookieJar = undefined,
+  timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
 ) => {
   const evidence = `${scenario}: HTTP ${init.method ?? 'GET'} expected ${expectedStatus}, actual`;
   let response;
+  const startedAt = performance.now();
   try {
-    response = await request(url, init, cookieJar);
-  } catch {
-    throw new StageError(`${evidence} no response.`);
+    response = await request(url, init, cookieJar, timeoutMs);
+  } catch (error) {
+    const elapsedMs = Math.round(performance.now() - startedAt);
+    throw new StageError(
+      `${evidence} no response (${classifyRequestFailure(error)}, ${elapsedMs}ms).`,
+    );
   }
 
   const result = `${evidence} ${response.status}.`;

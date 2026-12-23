@@ -2,7 +2,7 @@
 
 **Prepared:** 2026-12-22 (Australia/Melbourne)  
 **Assessment:** AppSec Transition / `BraddlesUnravels/access-control-demo`  
-**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); local Next.js container/HTTP integration **BLOCKED / NOT EXECUTED** (§12). Earlier preflight and planned-test statements below are retained as dated context.  
+**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21). Earlier preflight, failed-run and planned-test statements remain as dated context.
 **Primary investigation IDs:** `APP-06`, `ACD-01`  
 **Canonical finding register:** `docs/appsec/findings-log.md` (reconciled, history-preserving)
 
@@ -199,3 +199,121 @@ No assessment test, Docker build, browser launch, database mutation, infrastruct
 | Port bindings (gateway/DB) | `kong`: `0.0.0.0:54321->8000/tcp`, `[::]:54321->8000/tcp`; `db`: `0.0.0.0:54322->5432/tcp`, `[::]:54322->5432/tcp` | `0` | Wildcard host binding unchanged; external reachability not established |
 
 HTTP integration remains **BLOCKED / NOT EXECUTED**. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1** (local PostgreSQL verification completed, §7); `DEP-01` remains **CLOSED**. See `findings-log.md` §17. No finding reclassified.
+
+## 16. Phase 2D preparation completion — 2026-12-23 (AEDT)
+
+**Milestone:** Phase 2D preparation completed; HTTP execution separately authorized but not yet performed.
+
+| Boundary | Authorized preparation evidence | Exit | Result |
+|---|---|---:|---|
+| Approved source | Clean detached worktree `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`; tracked and untracked source clean | `0` | PASS |
+| Dependency linkage | `/tmp/acd-appsec-f429ff7/node_modules` symlinked to `/Volumes/NetacSSD/code/access-control-demo/node_modules` and its resolved target was verified | `0` | PASS |
+| Browser readiness | Pinned Playwright `1.62.1` launched and closed Chromium successfully | `0` | PASS |
+| Supabase CLI readiness | Offline `supabase@2.111.0` executed successfully; exact local API origin `http://127.0.0.1:54321` and required key presence were confirmed without recording values | `0` | PASS |
+
+**Evidence source:** Owner-authorized preparation results supplied for this assessment phase, with the source SHA, exact detached worktree path and target identities above. These were preparation checks only: no HTTP suite, Docker build, application-container start, invite redemption, authentication session, consultation mutation or cleanup operation was performed.
+
+**Residual-artifact expectation:** The detached worktree, verified dependency symlink, and existing browser/npm cache entries remain. No new application container, dedicated image, persistent invite, access-gate visit, Auth session, consultation, build-cache entry or cleanup residue was expected from preparation. The original repository's `package.json` and `supabase/.temp/cli-latest` modifications remained untouched.
+
+**Disposition:** `ACD-01` **OPEN/P1**, `APP-06` **OPEN/P1**, and `DEP-01` **CLOSED**; all other investigations unchanged. The preparation milestone does not establish HTTP authorization behavior or alter any finding status.
+
+## 17. Phase 2D credential-output interruption and recovery — 2026-12-23 (AEDT)
+
+**Previous outcome:** **BLOCKED — NOT EXECUTED.** Copilot reported that a direct installed-CLI preflight printed local Supabase development credential material in its terminal transcript because output formatting bypassed the expected redaction pattern. The owner clarified that the credentials are development/demo values. The assessment does not infer external compromise or classify this preparation incident as an application authorization vulnerability.
+
+**Copilot-reported side-effect boundary:** No HTTP runner invocation, Docker image build, application-container creation, browser smoke, synthetic fixture creation or modification, or application authorization observation occurred. No infrastructure or application resource was changed during the interrupted attempt according to that report.
+
+| Recovery check | Evidence class | Actual result | Exit |
+|---|---|---|---:|
+| Frozen source identity | Read-only Git comparison | Main HEAD and detached `/tmp/acd-appsec-f429ff7` worktree both `f429ff719f6180466e0e8e4ee775b07358ba6243`; detached tracked/untracked status clean | `0` |
+| Reviewed helper continuity | Independently compared frozen file to `f429ff7` | `scripts/container-tests/supabase.mjs` matched the approved checkpoint byte-for-byte; helper was not modified | `0` |
+| Corrected credential preflight | Single authorized read-only execution from the detached worktree | `getSupabaseEnvironment({ cliVersion: '2.111.0', dockerHost: 'unix:///Volumes/NetacSSD/colima/default/docker.sock' })` verified exact `http://127.0.0.1:54321` origin and required key presence | `0` |
+
+The corrected command printed only `PASS: Local Supabase origin and required key presence verified.`; no credential value, raw CLI output or exception detail appeared in the new terminal output or this evidence. The helper captured stdout/stderr in memory and performed its existing exact-origin and key-presence checks.
+
+**Worktree convention:** The existing `/tmp/acd-appsec-f429ff7` detached worktree remains unchanged and valid for this checkpoint. Permanent assessment evidence stays in the main repository at `/Volumes/NetacSSD/code/access-control-demo/docs/appsec/`. Future isolated assessment executions will use `/Volumes/NetacSSD/code/.appsec-worktrees/<descriptive-worktree-name>/`; the directory was not created and no worktree was moved, recreated, deleted or unregistered.
+
+**Outstanding blocker:** Supabase ports remain published on wildcard IPv4/IPv6 host bindings. Trusted or appropriately isolated network status has not been established, so the separately authorized HTTP execution was not started and remains conditional. No recovery step changed `ACD-01` (**OPEN/P1**), `APP-06` (**OPEN/P1**), other investigations, or `DEP-01` (**CLOSED**).
+
+## 18. Phase 2D isolated-network confirmation and execution authorization — 2026-12-23 (AEDT)
+
+**Owner confirmation:** The repository owner explicitly confirmed on 2026-12-23 (AEDT) that the Mac is connected to an isolated private network. This satisfies the previously outstanding trusted/appropriately-isolated-network condition for the one authorized local HTTP integration attempt.
+
+**Authorized scope:** Use the existing reviewed runner from clean detached worktree `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`, through the previously approved allowlisted Node launcher. The attempt is limited to the local Colima Docker target, local Supabase project `access-control-demo`, and loopback application endpoint `127.0.0.1:3110`. No retry, hosted target, deployment, CI run, application modification or unapproved cleanup is authorized.
+
+This entry records authorization and clears the network-condition blocker only. It does not establish any HTTP execution result or change `ACD-01`, `APP-06`, `DEP-01` or any other finding disposition.
+
+## 19. Phase 2D single-attempt preflight failure — 2026-12-23 (AEDT)
+
+**Overall result:** **BLOCKED — NOT EXECUTED.** The fail-closed preflight exited `1` before the reviewed Node launcher invoked `scripts/container-tests/run-container-tests.mjs`. No HTTP request, Docker build, container start, access-invite creation, authentication session, consultation mutation, or browser smoke occurred.
+
+**Sanitized procedure and source identity:** From `/tmp/acd-appsec-f429ff7`, an allowlisted inline Node preflight imported the reviewed `stage-target.mjs`, `docker.mjs`, and `supabase.mjs` helpers. It checked main and frozen revisions, clean frozen status, the dependency symlink, the exact Colima target, `access-control-demo` Supabase identity, local origin/key presence, project gateway identity, dedicated-resource collisions and port `127.0.0.1:3110`. The main and frozen revision was `f429ff719f6180466e0e8e4ee775b07358ba6243`; the frozen tracked/untracked status was clean. The preflight did not print credentials or raw Supabase environment output.
+
+| Preflight boundary | Expected | Observed / stage reached | Exit |
+|---|---|---|---:|
+| Frozen source and dependencies | Main and detached HEAD match the approved SHA; detached worktree clean; dependency symlink resolves to main `node_modules` | All checks passed | `0` within preflight |
+| Docker context target | `getStageTarget()` accepts the approved `colima` context and pinned socket | `docker context show` under the approved launcher-equivalent allowlisted environment returned `default`; `getStageTarget()` raised `Unexpected active Docker context` | `1` |
+| Local Supabase | Exact `http://127.0.0.1:54321` origin, required key presence and matching project gateway | Not reached in this fresh preflight because execution stopped at the Docker-context guard | Not run |
+| Dedicated resources | No named container, dedicated image/tag/label or listener on port `3110` | Post-failure read-only check found no `access-control-demo-appsec-20261222` container, no `access-control-demo:appsec-20261222` tag or stage label, and port `3110` available; this check did not mutate resources | `0` |
+| HTTP stages | Access gate, browser, authentication, role, ownership and lifecycle assertions | Not reached; runner was not invoked | Not run |
+
+The exact pinned Colima and default-context socket endpoints were both `unix:///Volumes/NetacSSD/colima/default/docker.sock`, but the approved launcher-equivalent environment made `docker context show` report `default`. The reviewed helper requires `colima`, so the fail-closed gate stopped the attempt rather than bypassing or changing the launcher or runner.
+
+**HTTP status evidence:** None. No expected-versus-observed application status pair exists because the runner was not invoked. **Ownership/state assertions:** None executed. **Browser smoke:** Not run. **Success marker:** Absent. **Preflight exit:** `1`; **runner exit:** not applicable.
+
+**Cleanup and residuals:** No owned application container was created, so no cleanup operation was required. No new application image, image label, Buildx cache entry, access invite, access-gate cookie, Auth session or consultation fixture was created by this attempt. Existing local Supabase containers/fixtures, npm cache, Playwright cache and detached worktree/dependency symlink remain. The pre-existing main-repository `package.json` and `supabase/.temp/cli-latest` modifications remain untouched.
+
+**Limitation and stop condition:** The single authorized local attempt could not proceed past the required preflight. No runner, launcher environment, source file, fixture, Docker resource or configuration was modified to bypass the failure, and no retry was performed. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; `DEP-01` remains **CLOSED**; all other dispositions remain unchanged. Independent AppSec review is required before any further attempt.
+
+## 20. Phase 2D corrected-launcher execution — 2026-12-23 (AEDT)
+
+**Overall result:** **FAIL.** The single authorized HTTP integration execution ran from clean `/tmp/acd-appsec-f429ff7` at `f429ff719f6180466e0e8e4ee775b07358ba6243`. The corrected inline child environment omitted `DOCKER_HOST`, retained `DOCKER_CONTEXT=colima`, verified active context `colima` and endpoint `unix:///Volumes/NetacSSD/colima/default/docker.sock`, preserved allowlisted gate-secret transfer, and invoked the unchanged reviewed runner once. Launcher exit was `1`; the runner success marker was absent.
+
+| Stage / scenario | Expected | Observed |
+|---|---:|---:|
+| Preflight, image build, container startup | PASS | PASS |
+| Application health | 2xx / `ok` | `200` / `ok` |
+| Supabase Auth health | 2xx | `200` |
+| Public entry page | `200` | `200` |
+| Login without invite | `307` | `307` |
+| Consultation list without invite | `401` | `401` |
+| Invalid invite | `401` | `401` |
+| Stage invite insert | `201` | `201` |
+| Valid invite redemption | `200` | `200` |
+| Invited login page | `200` | `200` |
+| Browser smoke | PASS | PASS |
+| Invite without login | `307` | No HTTP response; authentication stage failed |
+
+The execution did not reach authenticated sessions, student/admin role checks, cross-student ownership denial, owner readback, consultation creation/lifecycle, or administrator readback. No ownership or mutation-state assertion was therefore observed beyond the earlier unauthenticated access-gate denials.
+
+**Cleanup:** The runner reported `PASS owned container cleanup`. Read-only verification found no `access-control-demo-appsec-20261222` container and no listener on `127.0.0.1:3110`. The dedicated tag was absent, but one image carrying the expected dedicated stage label remained. The existing Buildx/npm/browser caches remain and no ownership of pre-existing cache entries is inferred.
+
+**Local fixture residue:** One `access_invites` row labelled `Container stage integration` remained after the successful `201` insert; the reviewed runner has no invite cleanup stage. No consultation fixture was created because execution stopped before the lifecycle stage. No fixture was deleted or reset, and no retry was performed.
+
+This failed run does not establish an application authorization defect. It only establishes the recorded pass/fail boundary above. `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; `DEP-01` remains **CLOSED**; all other dispositions remain unchanged pending independent AppSec review.
+
+## 21. Phase 2D diagnostic timeout execution — 2026-12-23 (AEDT)
+
+**Overall result:** **PASS.** One additional authorized run used diagnostic worktree `/Volumes/NetacSSD/code/.appsec-worktrees/acd-http-diagnostic-20261223` at baseline `f429ff719f6180466e0e8e4ee775b07358ba6243`. The only source modifications were a defaulted per-request timeout and safe failure classification in `scripts/container-tests/http.mjs`, plus a `20_000` ms override solely for `Invite without login` in `scripts/container-tests/run-container-tests.mjs`. Syntax, formatting, diff checks, dependency linkage, exact file hashes and the two-file-only source boundary passed. The frozen `/tmp/acd-appsec-f429ff7` worktree remained untouched and clean.
+
+The corrected launcher omitted `DOCKER_HOST`, retained `DOCKER_CONTEXT=colima`, verified `docker context show` as `colima` and endpoint `unix:///Volumes/NetacSSD/colima/default/docker.sock`, and enforced the baseline plus exact diagnostic file hashes. It used container `access-control-demo-appsec-20261223`, image label `access-control-demo:appsec-20261223`, and loopback port `127.0.0.1:3111`; dedicated resource and port checks found no collision.
+
+| Scenario | Expected | Observed |
+|---|---:|---:|
+| Health | 2xx / Auth 2xx | App `200/ok`; Auth `200` |
+| Access gate | Public `200`; login without invite `307`; list without invite `401`; invalid invite `401` | All matched |
+| Invite flow | Insert `201`; redemption `200`; invited login `200` | All matched |
+| Browser smoke | PASS | PASS |
+| Invite without login | `307` with 20-second timeout override | `307` |
+| Authenticated pages | Student `200`; admin `200` | Both matched |
+| Student ownership scope | Both student lists `200`, distinct owner sets | Passed |
+| Role boundaries | Student→admin `403`; admin→student `403`; admin cross-owner list `200` | All matched |
+| Cross-student mutation | PATCH `404`; owner readback `200` and row unchanged | Passed |
+| Lifecycle | Create `201`; complete `200`; cancel `200`; repeat cancel `200` | All matched |
+| Administrator readback | `200` and cancelled row visible | Passed |
+
+No request-failure classification was emitted because the previously failing request returned `307` within the 20-second bound. Runner and launcher exit codes were both `0`, and the container-integration success marker was present.
+
+**Cleanup and persistence:** The runner reported `PASS owned container cleanup`. Post-run verification found no `access-control-demo-appsec-20261223` container, no dedicated image tag and no listener on `3111`; one untagged stage-labelled image remained, as did one newly created access-invite fixture. The created consultation reached and remained `cancelled`, including successful idempotent repeated cancellation; no fixture deletion or reset was performed. Existing previous-run fixtures/images and caches were untouched. A separate reason-pattern consultation count failed to return a usable read-only result, so fixture disposition relies on the successful `201`/completion/cancellation/readback assertions rather than that follow-up count.
+
+This evidence validates the tested local HTTP paths and ownership/state assertions only. It does not alter `ACD-01`, `APP-06`, `DEP-01`, or another finding disposition; hosted, JWT/PostgREST, CSRF and untested boundaries remain outstanding for independent review.
