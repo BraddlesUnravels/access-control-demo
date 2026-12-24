@@ -370,3 +370,48 @@ This evidence validates the tested local HTTP paths and ownership/state assertio
 **Limitations / not tested:** No authenticated-user password mutation was attempted because that required separate owner approval. No valid recovery request, recovery email or account creation was attempted, and no independent account, mailbox or password-state verification was performed. Direct JWT/PostgREST, hosted endpoint, CSRF and broader route/method coverage were not performed. Positive login/logout required explicit approval for the final retained-evidence run and used only the existing synthetic demo account. An immutable final image digest or other cryptographic build-input manifest was not retained, so this evidence does not establish immutable build provenance.
 
 **Disposition:** `ACD-01` remains **OPEN/P1**. Phase 3 closes the real-framework Server Action invitation gap for the five defined actions in this local build, but does not close hosted coverage, authenticated password mutation, CSRF, direct Supabase/PostgREST (`APP-06`) or other untested route/method boundaries. `APP-06`, `DEP-01` and all unrelated findings remain unchanged.
+
+## 24. Phase 4 direct Supabase signup and PostgREST matrix — 2026-12-24 (AEDT)
+
+**Overall result:** **CONFIRMED VULNERABILITY — APP-06, MEDIUM.** The owner-authorized local assessment used checkpoint `9433dca9881b100e1d40b0236d88abf43944420f`, a freshly started loopback Supabase project at `http://127.0.0.1:54321`, and synthetic disposable actors. No hosted or production target was contacted.
+
+| Evidence | Run / cases | Result |
+| --- | --- | --- |
+| Primary final transcript `6bc7ae64-594c-4621-9bbd-507a5c7d1db5` | 32 | 30 PASS; `INV-01` and `INV-02` CONFIRMED |
+| Independent repeat `feedd5db-13d6-45dd-8568-b91dfabae859` | 32 | 30 PASS; the same two cases CONFIRMED |
+| Earlier complete development repeats `367b8961-5879-4429-97a8-6be6a419c54c` and `adee580c-cef4-4a4d-8bb7-878c4afb6128` | 30 each | 28 PASS and the same two invitation-boundary confirmations |
+
+**Exploit chain:** Direct `POST /auth/v1/signup` created an uninvited Auth user; email confirmation through the public application verification route issued Supabase Auth cookies without an access-gate cookie; password authentication returned a genuine JWT; PostgREST returned the automatically created `student` profile; and an own-owned consultation insert returned `201`. The two final runs independently reproduced the chain.
+
+**Source observation versus execution evidence:** Source at this checkpoint enables general and email signup in `supabase/config.toml`, checks the invitation inside the Next.js signup action in `app/auth/actions.ts`, confirms provider proof in `app/auth/confirm/route.ts`, and creates a student profile for every new Auth user in the initial profiles migration. These observations explain the tested path; the transcript records establish that the local provider accepted it.
+
+**Controls found sound in the tested matrix:** cross-student consultation reads returned no row; foreign and mixed-owner inserts were denied; protected insert/update columns and ownership reassignment were denied; profile escalation was denied; physical DELETE, anonymous and tampered-JWT access, administrator writes and service-role LMS access were denied; and lifecycle transitions remained enforced. No administrator escalation, cross-user read or cross-user mutation was demonstrated. The direct no-invite actor remained limited to student-owned operations under RLS.
+
+**Cleanup:** The disposable environment was reset. The recorded post-reset state contained the three seed users, three profiles and four consultations, zero non-seed users, zero APP-06 marker rows, and zero Mailpit messages; all 12 migrations remained present. These are recorded execution facts from the retained evidence, not a task-time test rerun.
+
+**Limits:** This phase did not establish hosted Supabase signup, gateway, migration, invite-contract or production behavior. It did not retest the complete matrix in Phase 4's later impact run. Artifact hashes and provenance, including the non-authoritative development transcripts, are indexed in `docs/appsec/evidence/phase4-app06/phase4-findings-integration.md`.
+
+**Disposition:** APP-06 remains **OPEN/P1**, severity **MEDIUM**. ACD-01, DEP-01 and every unrelated finding retain their prior dispositions until the later focused Next.js milestone below.
+
+## 25. Phase 4 Next-Action invitation-bypass impact assessment — 2026-12-24 (AEDT)
+
+**Overall result:** **CONFIRMED VULNERABILITY — ACD-01, LOW standalone.** Focused execution at `9433dca9881b100e1d40b0236d88abf43944420f` established a page-invitation bypass using arbitrary `Next-Action` values on GET requests. The original focused transcript completed 10 cases: 6 PASS, 3 provider-identity confirmations, and one confirmed bypass. The final impact transcript completed 8 cases: 3 PASS, 1 actor-provisioning confirmation, two bypass confirmations and 2 defense-in-depth passes.
+
+| Boundary | Confirmed observation |
+| --- | --- |
+| `/protected` without a forged header | Authenticated no-invite request returned `307` to the invite entry |
+| `/protected` with forged `Next-Action` GET | Authenticated student received `200` twice; workspace and the actor's own email rendered |
+| Unauthenticated `/protected` with forged header | Redirected to login; no unauthenticated workspace rendered |
+| Selected gated auth pages | Six standard requests returned `307`; the same forged-header requests returned `200` and rendered their expected UI |
+| Hydrated workspace data | The client called `/api/consultations`; response was `401` and the marker was absent |
+| Consultation/admin/demo APIs | Forged-header GET, POST, PATCH and DELETE cases returned `401`; before/after state remained unchanged; no marker or demo credential was returned |
+
+**Exploit boundary:** `lib/access-gate/proxy.ts:21-22,69-70` treats header presence as sufficient proof of a Server Action request and returns before invitation-cookie validation or normal page denial. `/protected` independently verifies the Supabase identity/role but not the visitor invite. The tested route handlers independently call `requireAccessGateSession()` and continued to deny the request.
+
+**Confirmed standalone impact:** An uninvited actor could render invitation-gated page interfaces and, when separately authenticated, view the protected workspace shell and that actor's own email. The bypass did not persist after removing the forged header. Severity is LOW because `/protected` still required a valid provider session and the independently guarded data APIs held.
+
+**Residual limitations:** No unauthorized consultation record, demo credential, protected Next.js API read or mutation, cross-user disclosure, administrator authority or cross-user write was demonstrated. Hosted behavior, a production build, deployment gateway differences, direct PostgREST retesting and unrelated route/method, CSRF, token, dependency and container surfaces were not tested.
+
+**Evidence and provenance:** The original Next.js harness/transcript manifest verified at `phase4-nextjs-invite-*`; the final impact archive verified internally and as a portable archive at SHA-256 `103cd81499dd406d8c4aca6791081353381d959640a81c16b4cdeb7ffddccfac`. The detailed sanitized index is `docs/appsec/evidence/phase4-app06/phase4-findings-integration.md`. The earlier reported `phase4-app06.zip` was not present in the verified local search and was not recreated or substituted.
+
+**Disposition:** ACD-01 remains **OPEN/P1**, severity **LOW** standalone; APP-06 remains **OPEN/P1**, severity **MEDIUM**; DEP-01 remains **CLOSED**. All other findings and previous milestones remain unchanged. No application source, test, database policy or deployment was changed during this documentation phase.
