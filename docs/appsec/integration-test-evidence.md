@@ -314,7 +314,28 @@ No request-failure classification was emitted because the previously failing req
 
 This evidence validates the tested local HTTP paths and ownership/state assertions only. It does not alter `ACD-01`, `APP-06`, `DEP-01`, or another finding disposition; hosted, JWT/PostgREST, CSRF and untested boundaries remain outstanding for independent review.
 
-## 22. Phase 3 Server Action framework authorization — 2026-12-23 (AEDT)
+## 22. Phase 2D credential-preflight recovery re-verification — 2026-12-23 (AEDT)
+
+**Task boundary:** Read-only recovery evidence only. No HTTP runner, Docker build, container creation, browser smoke, fixture operation, reset, hosted request or later assessment phase was executed. This entry appends a current provenance check without rewriting the earlier interruption, authorization or diagnostic records.
+
+| Check | Evidence class | Actual result | Exit |
+|---|---|---|---:|
+| Main repository state | Read-only Git output | Detached main worktree at `46dfda57cb40f4d29740b0dc584408f749224665`; pre-existing modifications remained in `package.json` and `supabase/.temp/cli-latest` and were not changed by this task | `0` |
+| Frozen source state | Read-only Git output | `/tmp/acd-appsec-f429ff7` remained detached, clean and at `f429ff719f6180466e0e8e4ee775b07358ba6243` | `0` |
+| Reviewed helper continuity | Git blob comparison | `scripts/container-tests/supabase.mjs` in the frozen worktree and the reviewed `f429ff7` blob both hashed to `88c2bb63326e0ee3abdeba04f62be0034685ecef`; the file was not modified | `0` |
+| Corrected credential preflight | Single authorized in-memory execution | `getSupabaseEnvironment({ cliVersion: '2.111.0', dockerHost: 'unix:///Volumes/NetacSSD/colima/default/docker.sock' })` verified exact origin `http://127.0.0.1:54321` and required key presence | `0` |
+
+**Credential handling:** The corrected command printed only `PASS: Local Supabase origin and required key presence verified.` and the fixed `PRECHECK_EXIT=0` line. No credential value, invitation, raw CLI environment output, cookie, token, password or exception detail appeared in the new output or this evidence. The helper captured CLI stdout/stderr in memory.
+
+**Interruption provenance:** The earlier Copilot report remains the source for the original credential-material appearance and the owner's development/demo classification. This re-verification did not infer external compromise or establish an application vulnerability.
+
+**Worktree convention:** Permanent assessment evidence remains under `/Volumes/NetacSSD/code/access-control-demo/docs/appsec/`. The existing `/tmp/acd-appsec-f429ff7` worktree remains valid and was not moved, recreated, deleted or unregistered. Future isolated assessment executions use `/Volumes/NetacSSD/code/.appsec-worktrees/<descriptive-worktree-name>/`. This task did not create or alter that directory.
+
+**Network and execution boundary:** This recovery task did not revalidate host publication bindings or trusted/isolated network status. The original handoff's unresolved-network statement is therefore retained as its point-in-time record; it does not supersede any later owner-confirmation or execution evidence already present in this document. No HTTP integration was run during this re-verification.
+
+**Disposition:** `ACD-01` remains **OPEN/P1**; `APP-06` remains **OPEN/P1**; all `APP-07`–`APP-10`, `AZ-02`–`AZ-05` dispositions are unchanged; `DEP-01` remains **CLOSED**. No vulnerability, severity or finding-status change was established.
+
+## 23. Phase 3 Server Action framework authorization — 2026-12-23 (AEDT)
 
 **Overall result:** **PASS.** The focused production-container harness executed from baseline checkpoint `46dfda57cb40f4d29740b0dc584408f749224665` in `/Volumes/NetacSSD/code/.appsec-worktrees/acd-server-actions-20261223`, with the Phase 3 harness and documentation present as worktree changes. The test application was built once for the successful run as an `linux/amd64` Next.js production image, published only on `127.0.0.1:3114`, and connected to the established local Supabase stack. Application health returned `200/ok`; the Supabase-backed stage invite insertion returned `201`. The original successful-run output is retained separately in `docs/appsec/evidence/phase3-successful-run-primary.txt`.
 
