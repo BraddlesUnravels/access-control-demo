@@ -46,13 +46,13 @@ describe('lib/app-url', () => {
    * http://localhost:3000.
    */
   it('should preserve the incoming origin outside Azure instead of forcing localhost', () => {
-    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/confirm`);
+    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/login`);
 
     expect(getAppOrigin(request)).toBe(LOCAL_NETWORK_ORIGIN);
   });
 
   it('should preserve a custom local development port', () => {
-    const request = new NextRequest('http://localhost:4567/auth/confirm');
+    const request = new NextRequest('http://localhost:4567/auth/login');
 
     expect(getAppOrigin(request)).toBe('http://localhost:4567');
   });
@@ -75,7 +75,7 @@ describe('lib/app-url', () => {
 
     vi.stubEnv('AZURE_CUSTOM_DOMAIN', CUSTOM_DOMAIN);
 
-    const request = new NextRequest('http://0.0.0.0:3000/auth/confirm');
+    const request = new NextRequest('http://0.0.0.0:3000/auth/login');
 
     const result = buildAppUrl(request, '/auth/login');
 
@@ -98,7 +98,7 @@ describe('lib/app-url', () => {
 
     vi.stubEnv('CONTAINER_APP_ENV_DNS_SUFFIX', AZURE_ENV_DNS_SUFFIX);
 
-    const request = new NextRequest('http://0.0.0.0:3000/auth/confirm');
+    const request = new NextRequest('http://0.0.0.0:3000/auth/login');
 
     expect(getAppOrigin(request)).toBe(
       'https://aca-access-control-demo.example.australiaeast.azurecontainerapps.io',
@@ -114,13 +114,13 @@ describe('lib/app-url', () => {
   it('should use the incoming request origin when Azure metadata is incomplete', () => {
     vi.stubEnv('CONTAINER_APP_NAME', AZURE_CONTAINER_APP_NAME);
 
-    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/confirm`);
+    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/login`);
 
     expect(getAppOrigin(request)).toBe(LOCAL_NETWORK_ORIGIN);
   });
 
   it('should build application URLs from the resolved origin', () => {
-    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/confirm`);
+    const request = new NextRequest(`${LOCAL_NETWORK_ORIGIN}/auth/login`);
 
     expect(buildAppUrl(request, '/protected').toString()).toBe(
       `${LOCAL_NETWORK_ORIGIN}/protected`,
@@ -134,7 +134,7 @@ describe('lib/app-url', () => {
 
     vi.stubEnv('AZURE_CUSTOM_DOMAIN', 'braddlesunravels.online/path');
 
-    const request = new NextRequest('http://0.0.0.0:3000/auth/confirm');
+    const request = new NextRequest('http://0.0.0.0:3000/auth/login');
 
     expect(() => getAppOrigin(request)).toThrow(
       'Application origin must be an absolute HTTP(S) origin without a path.',

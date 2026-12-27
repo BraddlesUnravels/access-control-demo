@@ -21,7 +21,7 @@ const CUSTOM_DOMAIN = 'braddlesunravels.online';
 const COOKIE_SECRET = 'test-access-gate-cookie-secret-that-is-long-enough';
 const INVITE_ID = '11111111-1111-4111-8111-111111111111';
 const VISIT_ID = '22222222-2222-4222-8222-222222222222';
-const COOKIE_EXPIRY_MS = Date.parse('2026-12-22T00:00:00.000Z');
+const COOKIE_EXPIRY_MS = Date.now() + 24 * 60 * 60 * 1000;
 
 describe('lib/access-gate/proxy', () => {
   beforeEach(() => {
@@ -75,28 +75,6 @@ describe('lib/access-gate/proxy', () => {
     expect(response?.headers.get('location')).toBe(
       'https://braddlesunravels.online/?next=%2Fprotected',
     );
-  });
-
-  it('should not gate the email confirmation landing page', async () => {
-    const request = new NextRequest('http://localhost:3000/auth/confirm-email');
-
-    const response = await handleAccessGateRequest(request);
-
-    expect(response?.status).toBe(200);
-
-    expect(response?.headers.get('location')).toBeNull();
-  });
-
-  it('should not gate the email confirmation POST endpoint', async () => {
-    const request = new NextRequest('http://localhost:3000/auth/confirm', {
-      method: 'POST',
-    });
-
-    const response = await handleAccessGateRequest(request);
-
-    expect(response?.status).toBe(200);
-
-    expect(response?.headers.get('location')).toBeNull();
   });
 
   it('should allow Server Actions to reach their own access-gate checks', async () => {

@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useState } from 'react';
 import { signInAction } from '@/app/auth/actions';
 import { LogIn } from 'lucide-react';
@@ -9,7 +8,6 @@ import { FormSubmitButton } from '../form-submit-button';
 import { FormMessage } from '../form-message';
 import { FormField } from '../form-field';
 import { Input, PasswordInput } from '../input';
-import { Typography } from '../typography';
 import type { ComponentPropsWithoutRef } from 'react';
 
 type LoginFormProps = Omit<ComponentPropsWithoutRef<'form'>, 'onSubmit'> & {
@@ -57,15 +55,6 @@ export function LoginForm({
         htmlFor="password"
         className="gap-2.5"
         labelClassName="font-semibold uppercase tracking-[0.08em] text-zinc-400"
-        action={
-          <Link
-            tabIndex={5}
-            href="/auth/forgot-password"
-            className="text-sm font-medium text-zinc-400 underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-cyan-200 hover:decoration-cyan-300/50"
-          >
-            Forgot password?
-          </Link>
-        }
       >
         <PasswordInput
           id="password"
@@ -95,35 +84,6 @@ export function LoginForm({
         <LogIn aria-hidden="true" />
         Sign in
       </FormSubmitButton>
-
-      <div className="flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/6" />
-
-        <Typography
-          as="span"
-          variant="caption"
-          className="font-mono uppercase tracking-[0.14em] text-zinc-700"
-        >
-          Authenticated users
-        </Typography>
-
-        <div className="h-px flex-1 bg-white/6" />
-      </div>
-
-      <Typography
-        as="p"
-        variant="body-small"
-        className="text-center leading-5 text-zinc-600"
-      >
-        Don&apos;t have an account?{' '}
-        <Link
-          tabIndex={6}
-          href="/auth/sign-up"
-          className="font-medium text-zinc-400 underline decoration-zinc-700 underline-offset-4 transition-colors hover:text-cyan-200 hover:decoration-cyan-300/50"
-        >
-          Sign up
-        </Link>
-      </Typography>
     </form>
   );
 }

@@ -10,8 +10,4 @@ export const ACCESS_GATE_REQUEST_TOKENS_URL = `mailto:${ACCESS_GATE_CONTACT_EMAI
 
 export const ACCESS_GATE_PUBLIC_PATHS = ['/api/access/unlock'] as const;
 
-export const ACCESS_GATE_PUBLIC_PATH_PREFIXES = [
-  '/api/health',
-  '/auth/confirm',
-  '/auth/confirm-email',
-] as const;
+export const ACCESS_GATE_PUBLIC_PATH_PREFIXES = ['/api/health'] as const;

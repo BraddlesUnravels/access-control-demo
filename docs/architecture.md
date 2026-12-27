@@ -20,9 +20,12 @@ Next.js Server Action
 Typed Supabase server client
 ```
 
-Sign-in, sign-out, account registration, password-recovery requests, and password updates do not instantiate Supabase clients in browser code.
+Sign-in and sign-out do not instantiate Supabase clients in browser code.
+Public account registration, password recovery, password changes, and
+email/username changes are not exposed by the application.
 
-Authentication callbacks remain Route Handlers because they receive external redirects or token exchanges from Supabase.
+The application has no Supabase authentication callback route because no
+registration or recovery flow remains.
 
 ## Server and client module boundaries
 
@@ -30,13 +33,11 @@ The application keeps the React server/client boundary narrow and explicit:
 
 - `use client` is present only on direct client entry points that use state,
   effects, browser APIs, event handlers, SWR, or interactive form behavior.
-- Login, sign-up, password, and access-gate forms are Client Components because
-  they own browser interaction state and submit events.
+- Login and access-gate forms are Client Components because they own browser
+  interaction state and submit events.
 - Consultation hooks, lists, items, and the consultation creation form are
   Client Components because they use SWR, mutation state, event handlers, or
   controlled inputs.
-- Browser-only email confirmation behavior is a Client Component because it
-  uses browser APIs.
 - `admin-consultations-view.tsx`, `student-consultations-view.tsx`, and the
   presentational `label.tsx` wrapper do not need their own `use client`
   directive. They can be Server Components while rendering client descendants.
@@ -115,13 +116,8 @@ read-only and is independently restricted to administrators.
 Authentication Server Actions are callable server entry points and therefore
 validate the access-gate session and their inputs on every invocation:
 
-- `signInAction()`, `signUpAction()`, and `requestPasswordResetAction()` are
-  identity-unauthenticated entry points, but still require a valid visitor
-  access-gate session before calling Supabase Auth.
-- `updatePasswordAction()` requires the visitor access-gate session, validates
-  both passwords, and calls `getUser()`
-  before changing the password, so an expired or missing reset session cannot
-  perform the mutation.
+- `signInAction()` is an identity-unauthenticated entry point, but still
+  requires a valid visitor access-gate session before calling Supabase Auth.
 - `signOutAction()` is idempotent session cleanup. It uses the server action
   client and does not require a visitor access-gate session, so users can still
   clear authentication state after the outer gate expires. It does not need a
@@ -450,15 +446,17 @@ Passing the invite gate never grants a student or administrator role.
 
 Authentication form mutations are handled with Next.js Server Actions rather than direct browser Supabase calls.
 
-This keeps:
+This keeps sign-in and sign-out behind a server boundary.
 
-- sign-in;
-- sign-out;
-- registration;
-- password recovery;
-- password updates
+Public registration is disabled in Supabase Auth. Registration, password
+recovery, password changes, and email/username changes have no application
+form, Server Action, or callback route. Trusted operators may still provision
+demonstration accounts through controlled administrative workflows.
 
-behind a server boundary while preserving Route Handlers for Supabase callback flows that require an HTTP endpoint.
+This source-level removal does not disable Supabase Auth's direct recovery
+endpoint or authenticated credential-update APIs. Provider-level enforcement of
+immutable credentials requires a separate supported control and owner
+decision.
 
 Client Components remain responsible for interaction state and form feedback.
 
