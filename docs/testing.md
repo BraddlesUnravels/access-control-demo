@@ -70,9 +70,8 @@ The Vitest suites cover:
 - authentication Server Actions;
 - sign-in;
 - sign-out;
-- registration;
-- password recovery;
-- password updates;
+- absence of public signup, recovery, and credential-change routes, forms,
+  schemas, and actions;
 - demo-account selection;
 - password visibility behaviour;
 - consultation form loading and disabled states;
@@ -237,6 +236,15 @@ The container integration scenario verifies:
 - consultation cancellation;
 - idempotent repeated cancellation;
 - persistence visible through the administrator read-only API.
+
+The closed-registration patch must additionally be verified in a separately
+authorized Auth integration test: public signup is rejected, no Auth identity
+or profile is created, existing email/password sign-in still works, and the
+deleted Next.js recovery and password-update routes are unavailable. The local
+`supabase/config.toml` setting must be checked separately from the hosted
+Supabase Auth configuration. Any direct provider-level recovery or
+authenticated credential-update capability must be reported rather than
+treated as disabled by the UI removal.
 
 The harness is located at:
 

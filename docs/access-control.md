@@ -271,16 +271,33 @@ Supabase Auth determines the current user identity.
 
 It manages:
 
-- account registration;
-- email confirmation;
 - sign-in sessions;
 - sign-out;
-- password recovery;
-- password updates.
+- token refresh and session expiry.
 
 Application-initiated authentication mutations execute through Next.js Server Actions.
 
-Supabase confirmation and recovery callbacks remain Route Handlers because they require HTTP endpoints.
+Public account registration is disabled at the Supabase Auth boundary and is
+not exposed by the Next.js application. The global Auth signup setting is the
+registration control; the email provider remains enabled so existing
+email/password users can sign in.
+
+Changing the local `supabase/config.toml` does not change the hosted Supabase
+project. Hosted Auth signup must be disabled separately by an authorized
+operator.
+
+The Next.js application has no registration, password-recovery, password-update
+or email/username-change route, form, Server Action, or callback. This
+application-layer removal does not disable Supabase Auth's provider-level
+recovery endpoint or authenticated credential-update APIs. Those capabilities
+remain technically available if a caller invokes Supabase directly with valid
+provider credentials or a permitted user session. This patch does not claim
+that passwords are immutable at the provider boundary.
+
+Disabling provider-level recovery or authenticated credential updates requires
+a separate owner security decision and a supported Supabase configuration or
+gateway design. It is not implemented through the Next.js UI, proxy, database
+permissions, or RLS in this patch.
 
 ## Role-based authorization
 

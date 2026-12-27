@@ -140,35 +140,13 @@ When changing the database schema:
 Commit the migration, schema snapshot, and generated types together. Do not
 edit `lib/supabase/database.types.ts` or `supabase/schema.sql` manually.
 
-# Local email testing
-
-Authentication emails are captured by MailPit instead of being delivered externally.
-
-Open MailPit at:
-
-```text
-http://localhost:54324
-```
-
-## Sign-up confirmation
-
-1. Pass the invite gate or disable it locally.
-2. Open `/auth/sign-up`.
-3. Register an account.
-4. Open MailPit.
-5. Select the confirmation email.
-6. Follow the confirmation link.
-
-## Password recovery
-
-1. Open `/auth/forgot-password`.
-2. Submit the account email address.
-3. Open MailPit.
-4. Select the password-reset email.
-5. Follow the reset link.
-6. Choose a new password.
-
-MailPit keeps local authentication testing deterministic and avoids requiring an external email provider.
+Public registration, password recovery, password changes, and
+email/username changes are intentionally unavailable in the application. The
+local Supabase config disables global Auth signup while retaining the email
+provider so the seeded users can sign in with fixed credentials. This local
+setting does not change hosted Supabase Auth configuration and does not, by
+itself, disable direct provider-level recovery or authenticated credential
+updates.
 
 # Environment variables
 

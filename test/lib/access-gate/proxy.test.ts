@@ -65,7 +65,6 @@ describe('root proxy matcher', () => {
   it.each([
     '/',
     '/auth/login',
-    '/auth/sign-up',
     '/protected',
     '/protected/consultations',
     '/api/access/unlock',
