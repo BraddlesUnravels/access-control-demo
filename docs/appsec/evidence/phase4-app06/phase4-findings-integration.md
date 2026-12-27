@@ -2,14 +2,14 @@
 
 ## Purpose and scope
 
-This sanitized checkpoint integrates the recorded 2026-12-24 Phase 4 results for APP-06 and ACD-01 without importing executable harnesses, credentials, tokens, cookies, confirmation links or large archives into the tracked documentation set.
+This sanitized checkpoint integrates the recorded 2026-12-24 Phase 4 results for APP-06 and ACD-01. The retained loopback harnesses and transcripts contain synthetic fixtures and repository-known demo credentials, but no runtime tokens, cookies, invite values, confirmation links or large archives.
 
 - Assessment commit: `9433dca9881b100e1d40b0236d88abf43944420f`
 - Branch at execution: `qa/appsec-assessment`
 - Assessment target: owner-controlled local loopback Supabase and Next.js services
 - Authorized evidence class: recorded local execution and independently verified file hashes
 - Hosted, production, third-party and non-loopback targets: not tested
-- Current dispositions: APP-06 OPEN/P1 (MEDIUM); ACD-01 OPEN/P1 (LOW standalone); DEP-01 CLOSED
+- Current dispositions: APP-06 CLOSED (MEDIUM, 2026-12-28); ACD-01 OPEN/P1 (LOW standalone, temporarily risk-accepted); DEP-01 CLOSED
 - P1 is an investigation/remediation priority, not vulnerability severity.
 
 ## Confirmed findings
@@ -25,7 +25,7 @@ This sanitized checkpoint integrates the recorded 2026-12-24 Phase 4 results for
 
 | Artifact | Role | SHA-256 |
 | --- | --- | --- |
-| `phase4-app06-run.mjs` | Executable local harness; retained outside this proposed tracked diff | `dee5dabf81c3d59cf8e7cc2af944950432d1315a46296142e060eed6788e3239` |
+| `phase4-app06-run.mjs` | Executable local harness retained in this directory | `dee5dabf81c3d59cf8e7cc2af944950432d1315a46296142e060eed6788e3239` |
 | `phase4-app06-transcript-6bc7ae64-594c-4621-9bbd-507a5c7d1db5.json` | Primary final 32-case result: 30 PASS, 2 CONFIRMED | `20e0e90bf08dc0dd1b14fe4a1698ecf67e236531699028c82115d6b58d2a9f6d` |
 | `phase4-app06-transcript-feedd5db-13d6-45dd-8568-b91dfabae859.json` | Independent final 32-case repeat: 30 PASS, 2 CONFIRMED | `5a80522360d9c02485134f82600c5b275104c9d69e667608fb4f3e066ad356ee` |
 | `phase4-app06-gpt-handoff.md` | Sanitized summary and case matrix | `81291a4e5506e7425e93997c5c9e9306b890658453698d8af6634220a010a285` |
@@ -49,7 +49,7 @@ These records are methodological history, not the final authoritative result.
 
 | Artifact | Role | SHA-256 |
 | --- | --- | --- |
-| `phase4-nextjs-invite-run.mjs` | Focused Next.js harness; retained outside this proposed tracked diff | `e2ac00cb981ba0fc2308c2adeb7cf0ef4dd4f98f7e6b0027971168c7bd2b25e8` |
+| `phase4-nextjs-invite-run.mjs` | Focused Next.js harness retained in this directory; historical manifest hash does not match the retained file at consolidation time | `e2ac00cb981ba0fc2308c2adeb7cf0ef4dd4f98f7e6b0027971168c7bd2b25e8` (historical manifest) |
 | `phase4-nextjs-invite-transcript-d24cbb2b-9030-40b5-8b81-c839517f0fcf.json` | Ten-case focused transcript | `9daf06ee15acd6306ae77fff8395091ce15837b88bcf264dd338cb41a9d71195` |
 | `phase4-nextjs-invite-evidence-d24cbb2b-9030-40b5-8b81-c839517f0fcf.sha256` | Focused evidence manifest | `bfbdf68611853b8d0de4f5b146ba5fe2e8390366afd1a683e5ab8d4307c3f92e` |
 | `assessment-report.md` | Final impact report | `ae23d53743689cbb2bb48c32c3cf99a638f82668aab4c462c8ade6a8914370b8` |
@@ -57,7 +57,7 @@ These records are methodological history, not the final authoritative result.
 | `phase4-app06-impact-transcript-3ab4c821-7890-4a38-902b-7857fc30c8fd.json` | Final eight-case impact transcript | `cc46c24862a78a6b1cfb3d3cb3310ee90d4a5264843dcdb4075519f8517ead98` |
 | `phase4-app06-impact-evidence-3ab4c821-7890-4a38-902b-7857fc30c8fd.sha256` | Impact evidence manifest | `2c7c9c8f75b9c4937e2291825d4f8f254ee6e15e4862d2d240552b7e8d212e81` |
 
-The focused and impact manifest entries matched the files. The impact archive's internal `SHA256SUMS` also matched.
+The focused and impact manifest entries were recorded as matching during the earlier assessment. The impact archive's internal `SHA256SUMS` also matched. The 28 December consolidation check qualified the focused harness record as described below.
 
 ## Portable archive provenance
 
@@ -115,9 +115,9 @@ ACD-01 is LOW standalone because the observable gain is page/UI presentation and
 ## Cleanup, remaining limitations and integrity controls
 
 - Recorded cleanup restored three seed users, three profiles and four consultations, with zero non-seed users, zero APP-06 marker rows and zero Mailpit messages.
-- Original executable harnesses contain existing local demo fixture credential literals and perform state-changing local work; they were not copied into this proposed tracked diff.
+- Original executable harnesses contain existing repository-known local demo fixture credential literals and perform state-changing local work. They require separate authorization and a disposable loopback environment before execution.
 - No original transcript or manifest was modified.
-- No archive, token, cookie, invite value, password, synthetic email or raw confirmation link is included here.
+- No archive, runtime token, cookie value, invite value, raw synthetic email, or raw confirmation link is included in retained evidence. The harnesses use repository-known demo fixture passwords and generated synthetic addresses; transcripts sanitize those values.
 - Hosted configuration and reachability, deployed migration parity, production/deployment-gateway behavior, a production build and exhaustive route/method coverage remain untested.
 - No cross-user or administrator impact was inferred from passing controls.
 
@@ -144,4 +144,12 @@ The original Phase 4 observations above are preserved. The owner's controlling [
 
 The recorded 13-file aggregate SHA-256 `de225e9f20b643cec1401b62f878a21f0af35b18bdab27b42af05d713a91d434` remains historical only. Its aggregation recipe was not preserved, so aggregate equivalence was not reverified. All 13 recorded individual hashes and the applicable separate manifests matched during the 27 December preflight; no content mismatch was identified, and the unresolved recipe is not evidence of corruption.
 
-**Current disposition:** APP-06 **MEDIUM, OPEN/P1**; ACD-01 **LOW standalone, OPEN/P1**; DEP-01 **CLOSED**. P1 is priority, not severity.
+## 28 December consolidation and closure
+
+The owner closed APP-06 as **MEDIUM** on 28 December 2026 after production remediation at `main` / `v2.8.3` commit `aac4a5857d76dc31ae1ef88dc384ef7429e5d53a` was deployed and hosted signup rejection was verified. ACD-01 remains **LOW standalone, OPEN/P1** under temporary owner risk acceptance until completion of the wider assessment. DEP-01 remains **CLOSED**.
+
+The original APP-06 transcripts continue to preserve the limited direct-PostgREST `INV-02` result: one actor-owned consultation `201`, an empty cross-user readback, and no role escalation, administrator access, physical DELETE or RLS failure. The combined APP-06 → ACD-01 chain remains a component-supported inference; it was not freshly rerun end-to-end.
+
+The 28 December integrity review confirmed the supplemental Next.js transcript at `9daf06ee15acd6306ae77fff8395091ce15837b88bcf264dd338cb41a9d71195`. The retained focused harness hashes to `69ff0e9732bdb0af9181fcec7104c048a118b59b49db5e6d1b8c238bb8a4d29d`, not the manifest's recorded `e2ac00cb981ba0fc2308c2adeb7cf0ef4dd4f98f7e6b0027971168c7bd2b25e8`. Both artifacts are preserved unchanged. The primary APP-06 evidence pack hashes match; its source-file hashes are historical to assessment commit `9433dca9881b100e1d40b0236d88abf43944420f`, so the remediated `app/auth/actions.ts` and `supabase/config.toml` no longer match by design.
+
+**Current disposition:** APP-06 **MEDIUM — CLOSED (28 December 2026)**; ACD-01 **LOW standalone — OPEN/P1 with temporary risk acceptance**; DEP-01 **CLOSED**. P1 is priority, not severity.

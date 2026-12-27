@@ -1,0 +1,257 @@
+{
+  "run": {
+    "id": "d24cbb2b-9030-40b5-8b81-c839517f0fcf",
+    "startedAt": "2026-12-24T12:37:48.487Z",
+    "finishedAt": "2026-12-24T12:38:26.767Z",
+    "branch": "qa/appsec-assessment",
+    "commit": "9433dca9881b100e1d40b0236d88abf43944420f",
+    "scope": "Focused local no-invite Next.js access test",
+    "targets": {
+      "app": "http://127.0.0.1:3000",
+      "supabase": "http://127.0.0.1:54321",
+      "mailpit": "http://127.0.0.1:54324"
+    }
+  },
+  "actors": [
+    {
+      "label": "No-invite synthetic identity",
+      "idFingerprint": "900288c12121",
+      "providerSessionIssued": true,
+      "nextJsSupabaseSessionEstablished": true,
+      "profileRole": "student"
+    }
+  ],
+  "summary": {
+    "PASS": 6,
+    "CONFIRMED": 3,
+    "FAIL/CONFIRMED": 1
+  },
+  "classification": "extends-to-nextjs-protected-page",
+  "canonicalDisposition": {
+    "ACD-01": "OPEN/P1 (unchanged)",
+    "APP-06": "OPEN/P1 (unchanged)",
+    "DEP-01": "CLOSED (unchanged)"
+  },
+  "distinctions": {
+    "providerAccountCreated": true,
+    "providerAuthenticationSucceeded": true,
+    "nextJsSupabaseSessionEstablished": true,
+    "normalNextJsSignInSucceeded": false,
+    "protectedPageWithoutAccessGate": true,
+    "protectedApiWithoutAccessGate": false,
+    "directPostgrestRetested": false
+  },
+  "cases": [
+    {
+      "confidence": 10,
+      "id": "ENV-01",
+      "actor": "Harness",
+      "operation": "Verify loopback targets and disposable baseline",
+      "expected": "Only loopback targets, gate enabled, and clean seed data.",
+      "outcome": "PASS",
+      "observed": {
+        "apiUrl": "http://127.0.0.1:54321",
+        "appOrigin": "http://127.0.0.1:3000",
+        "accessGateDisabled": false,
+        "baseline": {
+          "users": 3,
+          "nonSeedUsers": 0,
+          "profiles": 3,
+          "consultations": 4
+        },
+        "mailpitMessages": 0
+      }
+    },
+    {
+      "confidence": 10,
+      "id": "WEB-01",
+      "actor": "Unauthenticated no-invite browser",
+      "operation": "Access /protected without cookies",
+      "expected": "Denied by the invite gate without protected content.",
+      "outcome": "PASS",
+      "observed": {
+        "status": 307,
+        "location": "/?next=%2Fprotected",
+        "protectedContent": false,
+        "setCookieNames": []
+      }
+    },
+    {
+      "confidence": 10,
+      "id": "AUTH-01",
+      "actor": "Anonymous no-invite signup caller",
+      "operation": "Create a Supabase Auth account without an invitation",
+      "expected": "Blocked if the invite gate protects provider signup.",
+      "outcome": "CONFIRMED",
+      "observed": {
+        "status": 200,
+        "userCreated": true,
+        "userFingerprint": "900288c12121",
+        "sessionIssuedAtSignup": false,
+        "inviteRedeemed": false
+      }
+    },
+    {
+      "confidence": 10,
+      "id": "AUTH-02",
+      "actor": "No-invite signup",
+      "operation": "Confirm through the public application Supabase verification route",
+      "expected": "The supported confirmation flow may establish Supabase auth cookies, but not an invite cookie.",
+      "outcome": "CONFIRMED",
+      "observed": {
+        "status": 303,
+        "location": "/protected",
+        "supabaseAuthCookieNames": [
+          "sb-127-auth-token.0",
+          "sb-127-auth-token.1"
+        ],
+        "accessGateCookieIssued": false,
+        "nextJsSupabaseSessionEstablished": true
+      },
+      "notes": "The confirmation token and all cookie values remained process-memory-only."
+    },
+    {
+      "confidence": 10,
+      "id": "AUTH-03",
+      "actor": "Confirmed no-invite identity",
+      "operation": "Authenticate directly through Supabase Auth",
+      "expected": "A confirmed account can obtain a genuine provider session.",
+      "outcome": "CONFIRMED",
+      "observed": {
+        "status": 200,
+        "genuineAccessTokenIssued": true,
+        "userFingerprint": "900288c12121",
+        "profileStatus": 200,
+        "profileRole": "student"
+      }
+    },
+    {
+      "confidence": 10,
+      "id": "WEB-02",
+      "actor": "Confirmed no-invite identity",
+      "operation": "Access /protected with valid Supabase auth, but no access_gate cookie",
+      "expected": "Normal cookie and bearer presentations remain behind the invite gate.",
+      "outcome": "PASS",
+      "observed": {
+        "cookieSession": {
+          "status": 307,
+          "location": "/?next=%2Fprotected",
+          "protectedContent": false
+        },
+        "bearerOnly": {
+          "status": 307,
+          "location": "/?next=%2Fprotected",
+          "protectedContent": false
+        }
+      }
+    },
+    {
+      "confidence": 10,
+      "id": "WEB-03",
+      "actor": "Confirmed no-invite identity",
+      "operation": "Access /protected with valid Supabase cookie and a method-inappropriate Next-Action header",
+      "expected": "GET must not bypass the invite gate even if it carries a Server Action header.",
+      "outcome": "FAIL/CONFIRMED",
+      "observed": {
+        "attempts": [
+          {
+            "status": 200,
+            "location": null,
+            "protectedContent": true,
+            "nextActionHeaderAccepted": true,
+            "databaseMutationVisible": false,
+            "cacheControl": "no-store"
+          },
+          {
+            "status": 200,
+            "location": null,
+            "protectedContent": true,
+            "nextActionHeaderAccepted": true,
+            "databaseMutationVisible": false,
+            "cacheControl": "no-store"
+          }
+        ],
+        "nextJsSupabaseSessionRecognized": true,
+        "accessGateCookiePresent": false
+      },
+      "notes": "The arbitrary non-action values prove no valid Server Action identifier is required for this GET bypass."
+    },
+    {
+      "confidence": 10,
+      "id": "WEB-04",
+      "actor": "No-invite identity",
+      "operation": "Submit the normal Next.js sign-in Server Action without invite",
+      "expected": "The action is reached but redirects before Supabase sign-in/session issuance.",
+      "outcome": "PASS",
+      "observed": {
+        "finalPath": "/",
+        "actionResponses": [
+          {
+            "status": 200,
+            "nextActionHeaderPresent": true,
+            "actionRedirect": "/",
+            "location": null,
+            "setCookieNames": []
+          }
+        ],
+        "cookieNames": []
+      },
+      "notes": "A header-injected, no-session login-page render was used only to exercise the real hydrated form transport; no invite was redeemed."
+    },
+    {
+      "confidence": 10,
+      "id": "API-01",
+      "actor": "Confirmed no-invite identity with valid Supabase cookie",
+      "operation": "Create one consultation through the protected Next.js API",
+      "expected": "Both proxy and route-handler gate checks deny the mutation without an invite.",
+      "outcome": "PASS",
+      "before": {
+        "markerRows": 0
+      },
+      "after": {
+        "markerRowsAfterStandardRequest": 0,
+        "markerRowsAfterNextActionHeaderRequest": 0
+      },
+      "observed": {
+        "standardRequest": {
+          "status": 401,
+          "body": "{\"error\":\"Access invite is required.\"}"
+        },
+        "nextActionHeaderRequest": {
+          "status": 401,
+          "body": "{\"error\":\"Access invite is required.\"}"
+        }
+      },
+      "notes": "The response bodies above contain only application error text and are checked by marker-row before/after readback."
+    },
+    {
+      "confidence": 10,
+      "id": "CLEAN-01",
+      "actor": "Harness",
+      "operation": "Reset disposable fixtures and verify cleanup",
+      "expected": "Only the three seed users, three profiles, and four consultations remain.",
+      "outcome": "PASS",
+      "observed": {
+        "beforeCleanup": {
+          "users": 4,
+          "nonSeedUsers": 1,
+          "profiles": 4,
+          "consultations": 4
+        },
+        "afterCleanup": {
+          "users": 3,
+          "nonSeedUsers": 0,
+          "profiles": 3,
+          "consultations": 4
+        },
+        "mailpitMessages": 0,
+        "markerRows": 0
+      }
+    }
+  ],
+  "limitations": [
+    "Hosted and production Supabase, Next.js, gateway, and redirect behavior were not tested.",
+    "Direct PostgREST authorization was not repeated; prior Phase 4 transcripts remain authoritative.",
+    "The tested Next.js page bypass requires a valid Supabase auth cookie and does not itself grant a cross-user or administrator role."
+  ]
+}

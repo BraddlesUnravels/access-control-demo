@@ -1,11 +1,11 @@
 # Access-control demo — running AppSec findings log
 
 **Assessment owner:** Application owner / authorized assessment team  
-**Last updated:** 2026-12-27 (Australia/Melbourne)
+**Last updated:** 2026-12-28 (Australia/Melbourne)
 **Application repository:** `BraddlesUnravels/access-control-demo`  
 **Infrastructure repository:** `BraddlesUnravels/iac`  
 **Repository destination for this document:** `docs/appsec/findings-log.md`  
-**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); the 2026-12-23 diagnostic local container HTTP suite validated role/ownership/lifecycle assertions, and Phase 3 validated all five existing Server Actions through real Next.js dispatch. Phase 4 confirmed two local invitation-boundary vulnerabilities: APP-06 (MEDIUM) and ACD-01 (LOW standalone), while the tested RLS and protected API controls continued to hold. The 27 December owner reports are reconciled in §26 and retained verbatim as appendices. Broader hosted authorization, IAM and telemetry investigations remain open.
+**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); the 2026-12-23 diagnostic local container HTTP suite validated role/ownership/lifecycle assertions, and Phase 3 validated all five existing Server Actions through real Next.js dispatch. Phase 4 confirmed APP-06 (MEDIUM) and ACD-01 (LOW standalone), while the tested RLS and protected API controls continued to hold. The owner reports are retained verbatim as appendices. APP-06 was remediated, deployed and closed on 28 December 2026 after hosted signup-rejection verification. ACD-01 remains OPEN/P1 under temporary risk acceptance until the wider assessment is complete. DEP-01 remains CLOSED. Broader authorization, IAM and telemetry work remains open.
 
 > **Purpose:** This is the canonical, append-maintained assessment ledger. Preserve evidence, state, and history as findings evolve. Investigation priority is **not** vulnerability severity. A code-confirmed design characteristic is **not** equivalent to a demonstrated production exploit.
 
@@ -45,10 +45,10 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 **Severity:** APP-06 is **MEDIUM**; ACD-01 is **LOW** standalone. Severity is unassigned for other entries. **Priority:** P1/P2/P3 is investigation order only and is not a vulnerability severity rating.
 
-| ID     | Priority | Severity | Current status (2026-12-27)                                                                                                           | Evidence level                                                                                                                             | What remains                                                                                                                           |
+| ID     | Priority | Severity | Current status (2026-12-28)                                                                                                           | Evidence level                                                                                                                             | What remains                                                                                                                           |
 | ------ | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| ACD-01 | P1       | LOW      | OPEN; forged `Next-Action` header confirmed to bypass invitation enforcement for selected GET pages                                 | Source + local framework HTTP + Server Action dispatch + Phase 4 repeat/impact execution                                                   | Hosted parity, complete route/method coverage and remediation regression coverage                                                       |
-| APP-06 | P1       | MEDIUM   | OPEN; direct Supabase signup confirmed, producing a genuine student identity and actor-owned PostgREST capability without an invite | Source + local SQL controls + direct Auth/JWT/PostgREST primary and independent-repeat execution + focused Next.js impact assessment       | Hosted configuration and exposure, intended invite contract, and remediation regression coverage                                      |
+| ACD-01 | P1       | LOW      | OPEN under temporary owner risk acceptance until the wider assessment is complete; forged `Next-Action` bypass remains unremediated   | Source + local framework HTTP + Server Action dispatch + Phase 4 repeat/impact execution                                                   | Complete remaining assessment scope and later owner disposition                                                                         |
+| APP-06 | P1       | MEDIUM   | CLOSED on 28 December 2026; remediated in v2.8.3, deployed, and hosted signup rejection owner-verified                                 | Source + local SQL/Auth/JWT/PostgREST evidence + owner-confirmed production remediation, deployment and hosted rejection                    | No open remediation item; retain negative-control evidence and closure record                                                           |
 | APP-07 | P1       | —        | Confirmed intentional design; consequence unverified                                                                                  | Source                                                                                                                                     | Demo credentials made available to valid invite holders; confirm only synthetic isolated records and no credential reuse               |
 | APP-08 | P2       | —        | Confirmed source design limitation                                                                                                    | Source + tests                                                                                                                             | Positive invite-session cache allows up to 60 minutes of post-revocation acceptance; define acceptable revocation SLA                  |
 | APP-09 | P2       | —        | Confirmed source design limitation; deployment effect unknown                                                                         | Source + snapshot discrepancy                                                                                                              | Process-local invite rate limit; restart/replica/IP-chain effects                                                                      |
@@ -70,7 +70,7 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 **Unverified:** Real deployed HTTP responses by actor/role, including the custom domain and ACA platform hostname; production Next.js behavior; authenticated password mutation; CSRF; all route/method combinations; and an exhaustive inventory of other page entry points.
 
-**Next:** Preserve OPEN/P1 for remediation. After owner approval, remove the client-header authorization shortcut and add regression coverage for gated GET/HEAD requests, protected rendering, legitimate Server Actions and independently gated APIs.
+**Next:** Preserve OPEN/P1 while the wider assessment is completed. The owner has temporarily risk-accepted this standalone LOW finding; remediate and regression-test the client-header authorization shortcut after the remaining assessment is adjudicated.
 
 ### APP-06 — Direct Supabase authorization boundary
 
@@ -84,7 +84,7 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 **Unverified:** Hosted Supabase signup/gateway configuration, deployed migration parity, production exposure and whether the security contract intentionally protects only Next.js navigation rather than the full provider plane.
 
-**Next:** Preserve OPEN/P1 for remediation. Record the intended invite contract, then enforce it at a trusted account-provisioning or activation boundary. Verify that direct anonymous signup is rejected or cannot activate while an authorized invited path still succeeds.
+**28 December closure:** The owner closed APP-06 on 28 December 2026 after the production remediation was released at `main` / `v2.8.3` commit `aac4a5857d76dc31ae1ef88dc384ef7429e5d53a` and hosted signup rejection was verified. The historical direct-signup and direct-PostgREST evidence remains preserved; it does not imply hosted exploitation, cross-user access, role escalation or an RLS failure.
 
 ### APP-07 — Published demo identities
 
@@ -439,3 +439,15 @@ No successful protected consultation API access, cross-user disclosure, full aut
 - APP-06 remains **MEDIUM, OPEN/P1**; ACD-01 remains **LOW standalone, OPEN/P1**. **P1 is work priority, not severity.** DEP-01 remains **CLOSED**. All prior observations and negative controls remain preserved.
 
 **Execution boundary:** This is a documentation reconciliation only. No testing, vulnerability execution, database operation, remediation, hosted access or publication was performed.
+
+## 27. 28 December remediation closure and assessment consolidation — 2026-12-28 (AEDT)
+
+**Owner decision:** `APP-06` is **CLOSED**, severity **MEDIUM**. The production remediation on `main` / `v2.8.3` at `aac4a5857d76dc31ae1ef88dc384ef7429e5d53a` was released and the hosted direct-signup rejection was owner-verified. This is a closure record based on owner-confirmed production evidence, not a new hosted probe performed during consolidation.
+
+**Assessment status:** `ACD-01` remains **LOW standalone, OPEN/P1** and is temporarily risk-accepted by the owner until completion of the wider AppSec assessment. `DEP-01` remains **CLOSED**. P1 indicates work priority, not severity.
+
+**Evidence preservation:** The original Phase 4 APP-06 and supplemental Next.js/PostgREST artifacts are retained unchanged under `docs/appsec/evidence/phase4-app06/`. The 27 December owner reports remain verbatim. The accepted limitations remain unchanged: the combined APP-06 → ACD-01 chain was not freshly rerun end-to-end, protected Next.js consultation APIs were not bypassed, and the observed direct PostgREST result was actor-owned and did not establish cross-user access, administrator authority or RLS failure.
+
+**Integrity qualification:** The supplemental Next.js transcript hash verifies, but its retained harness SHA-256 does not match the historical manifest value; the manifest and harness are preserved unchanged and that mismatch is recorded rather than repaired. The APP-06 pack manifest remains a historical record for assessment commit `9433dca9881b100e1d40b0236d88abf43944420f`; its `app/auth/actions.ts` and `supabase/config.toml` entries necessarily predate the APP-06 production remediation.
+
+**Execution boundary:** Consolidation inspected and committed existing evidence only. It did not perform hosted requests, application execution, database operations, dependency installation, formatting or tests. No production branch, migration, schema, application functionality or test source was changed.

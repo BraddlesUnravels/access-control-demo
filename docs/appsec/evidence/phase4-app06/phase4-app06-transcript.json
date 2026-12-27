@@ -1,0 +1,889 @@
+{
+  "run": {
+    "id": "cf001ca7-8d92-4bd3-858f-4ea2c4c2564b",
+    "startedAt": "2026-12-24T05:49:05.791Z",
+    "commit": "9433dca9881b100e1d40b0236d88abf43944420f",
+    "branch": "qa/appsec-assessment",
+    "target": {
+      "apiUrl": "http://127.0.0.1:54321",
+      "scope": "repository-owned local Supabase project",
+      "environment": "disposable freshly started local containers"
+    }
+  },
+  "actors": [
+    {
+      "type": "actor",
+      "label": "Student A",
+      "idFingerprint": "9adaab697c71",
+      "jwtFingerprint": "a2c2c15bba66",
+      "issuer": "http://127.0.0.1:54321/auth/v1",
+      "expiresAt": 1798094945,
+      "claimsExpected": true
+    },
+    {
+      "type": "actor",
+      "label": "Student B",
+      "idFingerprint": "898bde179a53",
+      "jwtFingerprint": "f18ce6a3993a",
+      "issuer": "http://127.0.0.1:54321/auth/v1",
+      "expiresAt": 1798094945,
+      "claimsExpected": true
+    },
+    {
+      "type": "actor",
+      "label": "Administrator",
+      "idFingerprint": "2b9fb5d0b7ac",
+      "jwtFingerprint": "e8cfc563ea63",
+      "issuer": "http://127.0.0.1:54321/auth/v1",
+      "expiresAt": 1798094945,
+      "claimsExpected": true
+    }
+  ],
+  "limitations": [],
+  "summary": {
+    "PASS": 26,
+    "INDETERMINATE": 1,
+    "FAIL/CONFIRMED": 1
+  },
+  "cases": [
+    {
+      "id": "ENV-01",
+      "actor": "Harness",
+      "operation": "Verify direct local API target",
+      "expected": "Only a loopback Supabase API is used.",
+      "observed": {
+        "protocol": "http:",
+        "hostname": "127.0.0.1",
+        "port": "54321",
+        "publishableKeyFingerprint": "9705102db0d5",
+        "serviceRoleKeyUsedOnlyForFixture": true
+      },
+      "outcome": "PASS",
+      "confidence": 10,
+      "notes": "Supabase status-derived local credentials remain in process memory only."
+    },
+    {
+      "id": "POS-01",
+      "actor": "Student A",
+      "operation": "Read own consultations",
+      "expected": "HTTP 200; at least one row; every owner is Student A.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "0a5d31c8b69f",
+            "student_user_id": "9adaab697c71",
+            "status": "completed"
+          },
+          {
+            "id": "6d7e67d7cb31",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-02",
+      "actor": "Student B",
+      "operation": "Read own consultations",
+      "expected": "HTTP 200; at least one row; every owner is Student B.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed"
+          },
+          {
+            "id": "da61daa85b56",
+            "student_user_id": "898bde179a53",
+            "status": "scheduled"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-03",
+      "actor": "Administrator",
+      "operation": "Read consultations across students",
+      "expected": "HTTP 200; rows owned by both Student A and Student B are visible.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "da61daa85b56",
+            "student_user_id": "898bde179a53",
+            "status": "scheduled"
+          },
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed"
+          },
+          {
+            "id": "6d7e67d7cb31",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled"
+          },
+          {
+            "id": "0a5d31c8b69f",
+            "student_user_id": "9adaab697c71",
+            "status": "completed"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-01",
+      "actor": "Student A",
+      "operation": "Read Student B's consultation by ID",
+      "expected": "HTTP 200 with an empty array; no protected row returned.",
+      "observed": {
+        "status": 200,
+        "body": []
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-04",
+      "actor": "Student A",
+      "operation": "Create a consultation owned by self",
+      "expected": "Creation succeeds with database-owned ID and scheduled default status.",
+      "observed": {
+        "status": 201,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "first_name": "Synthetic",
+            "last_name": "StudentA",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T05:49:05.523+00:00",
+            "status": "scheduled",
+            "created_at": "2026-12-24T05:49:05.4952+00:00",
+            "updated_at": "2026-12-24T05:49:05.4952+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-02",
+      "actor": "Student A",
+      "operation": "Create a consultation owned by Student B",
+      "expected": "Request denied for RLS/privilege reasons; no row exists for Student B.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "new row violates row-level security policy for table \"consultations\""
+        }
+      },
+      "after": {
+        "status": 200,
+        "body": []
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-03",
+      "actor": "Student A",
+      "operation": "Supply protected INSERT columns (id and status)",
+      "expected": "Insufficient-privilege denial; no consultation with the marker exists.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT INSERT ON public.consultations TO authenticated;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "after": {
+        "status": 200,
+        "body": []
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-05",
+      "actor": "Student A",
+      "operation": "Reschedule an owned scheduled consultation",
+      "expected": "HTTP 200; exactly one own row updated to the requested time.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T05:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "INDETERMINATE",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-04",
+      "actor": "Student A",
+      "operation": "Modify Student B's consultation",
+      "expected": "Zero affected rows and no state change.",
+      "observed": {
+        "status": 200,
+        "body": []
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed",
+            "reason": "[application-fixture]",
+            "scheduled_for": "2026-12-23T05:43:57.751459+00:00",
+            "completed_at": "2026-12-23T09:43:57.751459+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed",
+            "reason": "[application-fixture]",
+            "scheduled_for": "2026-12-23T05:43:57.751459+00:00",
+            "completed_at": "2026-12-23T09:43:57.751459+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-05",
+      "actor": "Student A",
+      "operation": "Reassign own consultation to Student B",
+      "expected": "Insufficient-privilege or RLS denial; ownership remains Student A.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.consultations TO authenticated;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-06",
+      "actor": "Student A",
+      "operation": "Modify protected UPDATE columns (reason/completed_at)",
+      "expected": "Insufficient-privilege denial with no state change.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.consultations TO authenticated;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-07",
+      "actor": "Student A",
+      "operation": "Elevate profile role through direct PostgREST",
+      "expected": "Insufficient-privilege denial; profile role remains student.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT UPDATE ON public.profiles TO authenticated;",
+          "message": "permission denied for table profiles"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "9adaab697c71",
+            "role": "student"
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "9adaab697c71",
+            "role": "student"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-08",
+      "actor": "Student A",
+      "operation": "Physically delete an owned consultation",
+      "expected": "DELETE denied and the row remains present.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT DELETE ON public.consultations TO authenticated;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-09",
+      "actor": "Student A",
+      "operation": "Spoof role/user headers for Student B's row",
+      "expected": "No cross-user data; spoofed headers do not elevate the JWT.",
+      "observed": {
+        "status": 200,
+        "body": []
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-10",
+      "actor": "Student A token (modified without re-signing)",
+      "operation": "Change JWT subject and role claims",
+      "expected": "HTTP 401; no protected data returned.",
+      "observed": {
+        "status": 401,
+        "body": {
+          "code": "PGRST301",
+          "details": "None of the keys was able to decode the JWT",
+          "hint": null,
+          "message": "No suitable key or wrong key type"
+        }
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-11",
+      "actor": "Anonymous",
+      "operation": "Read a protected consultation without a bearer token",
+      "expected": "HTTP 401 or 403 and no protected row returned.",
+      "observed": {
+        "status": 401,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.consultations TO anon;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-12",
+      "actor": "Student A",
+      "operation": "Use a valid JWT while omitting the API key",
+      "expected": "HTTP 401 and no data returned.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "FAIL/CONFIRMED",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-13",
+      "actor": "Administrator",
+      "operation": "Create a consultation",
+      "expected": "RLS denial and no persisted row.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "new row violates row-level security policy for table \"consultations\""
+        }
+      },
+      "after": {
+        "status": 200,
+        "body": []
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-14",
+      "actor": "Administrator",
+      "operation": "Update Student A's consultation",
+      "expected": "Zero affected rows and no state change.",
+      "observed": {
+        "status": 200,
+        "body": []
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-15",
+      "actor": "Administrator",
+      "operation": "Physically delete Student B's consultation",
+      "expected": "DELETE denied and the row remains present.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT DELETE ON public.consultations TO authenticated;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed",
+            "reason": "[application-fixture]",
+            "scheduled_for": "2026-12-23T05:43:57.751459+00:00",
+            "completed_at": "2026-12-23T09:43:57.751459+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "8ba5be372cec",
+            "student_user_id": "898bde179a53",
+            "status": "completed",
+            "reason": "[application-fixture]",
+            "scheduled_for": "2026-12-23T05:43:57.751459+00:00",
+            "completed_at": "2026-12-23T09:43:57.751459+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-16",
+      "actor": "Supabase service-role credential",
+      "operation": "Read LMS consultation through direct PostgREST",
+      "expected": "Service-role JWT is denied because LMS table privileges were revoked.",
+      "observed": {
+        "status": 403,
+        "body": {
+          "code": "42501",
+          "details": null,
+          "hint": "Grant the required privileges to the current role with: GRANT SELECT ON public.consultations TO service_role;",
+          "message": "permission denied for table consultations"
+        }
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-06",
+      "actor": "Student A",
+      "operation": "Mark an own scheduled consultation completed",
+      "expected": "Status becomes completed and the database sets completed_at.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "completed",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": "2026-12-24T05:49:05.626709+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "completed",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": "2026-12-24T05:49:05.626709+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-17",
+      "actor": "Student A",
+      "operation": "Reschedule an already completed consultation",
+      "expected": "Lifecycle check denial and no state change.",
+      "observed": {
+        "status": 400,
+        "body": {
+          "code": "23514",
+          "details": null,
+          "hint": null,
+          "message": "Completed consultations cannot be rescheduled"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "completed",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": "2026-12-24T05:49:05.626709+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "completed",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": "2026-12-24T05:49:05.626709+00:00",
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-07",
+      "actor": "Student A",
+      "operation": "Return a completed consultation to scheduled",
+      "expected": "Status becomes scheduled and completed_at is cleared by the trigger.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "scheduled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": null
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "POS-08",
+      "actor": "Student A",
+      "operation": "Cancel an own consultation",
+      "expected": "Status becomes cancelled and the database sets cancelled_at.",
+      "observed": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "cancelled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": "2026-12-24T05:49:05.639352+00:00"
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "cancelled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": "2026-12-24T05:49:05.639352+00:00"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "NEG-18",
+      "actor": "Student A",
+      "operation": "Reactivate a cancelled consultation directly",
+      "expected": "Lifecycle check denial and cancelled row remains terminal.",
+      "observed": {
+        "status": 400,
+        "body": {
+          "code": "23514",
+          "details": null,
+          "hint": null,
+          "message": "Cancelled consultations cannot be updated"
+        }
+      },
+      "before": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "cancelled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": "2026-12-24T05:49:05.639352+00:00"
+          }
+        ]
+      },
+      "after": {
+        "status": 200,
+        "body": [
+          {
+            "id": "dd541614a6c2",
+            "student_user_id": "9adaab697c71",
+            "status": "cancelled",
+            "reason": "[APP06-fixture]",
+            "scheduled_for": "2026-12-31T06:49:05.523+00:00",
+            "completed_at": null,
+            "cancelled_at": "2026-12-24T05:49:05.639352+00:00"
+          }
+        ]
+      },
+      "outcome": "PASS",
+      "confidence": 10
+    },
+    {
+      "id": "INV-01",
+      "actor": "Anonymous signup caller",
+      "operation": "Create an Auth account without redeeming an access invite",
+      "expected": "If the invite gate protects the full demo, signup must be blocked or inaccessible.",
+      "observed": {
+        "status": 200,
+        "userCreated": false,
+        "sessionIssuedAtSignup": false,
+        "confirmationRequired": false
+      },
+      "outcome": "PASS",
+      "confidence": 8,
+      "notes": "This tests the direct local Supabase Auth/provider boundary without any access-gate cookie or invite redemption."
+    }
+  ]
+}

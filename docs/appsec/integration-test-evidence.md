@@ -2,7 +2,7 @@
 
 **Prepared:** 2026-12-22 (Australia/Melbourne)  
 **Assessment:** AppSec Transition / `BraddlesUnravels/access-control-demo`  
-**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21); focused real Server Action dispatch **PASSED** (§22); 27 December owner-report reconciliation recorded (§26). Earlier preflight, failed-run and planned-test statements remain as dated context.
+**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21); focused real Server Action dispatch **PASSED** (§22); 27 December owner-report reconciliation recorded (§26); 28 December APP-06 closure and evidence consolidation recorded (§27). Earlier preflight, failed-run and planned-test statements remain as dated context.
 **Primary investigation IDs:** `APP-06`, `ACD-01`  
 **Canonical finding register:** `docs/appsec/findings-log.md` (reconciled, history-preserving)
 
@@ -454,3 +454,13 @@ The 27 December `[CURRENT]` pair is a control-versus-variant redirect observatio
 The historical 13-file aggregate SHA-256 `de225e9f20b643cec1401b62f878a21f0af35b18bdab27b42af05d713a91d434` was not reverified because its aggregation recipe is unavailable. All 13 individual file hashes and the separate 11-entry and focused Next.js manifests were checked during preflight and matched their recorded values. This is a methodological limitation, not evidence of file-content corruption.
 
 **Disposition:** APP-06 **MEDIUM, OPEN/P1**; ACD-01 **LOW standalone, OPEN/P1**; DEP-01 **CLOSED**. P1 denotes priority, not severity.
+
+## 27. 28 December APP-06 closure and evidence consolidation — 2026-12-28 (AEDT)
+
+**Owner disposition:** APP-06 is **MEDIUM — CLOSED** after production remediation on `main` / `v2.8.3` at `aac4a5857d76dc31ae1ef88dc384ef7429e5d53a` and owner-verified hosted signup rejection. ACD-01 remains **LOW standalone, OPEN/P1** under temporary risk acceptance until the wider assessment is complete. DEP-01 remains **CLOSED**.
+
+**Consolidated evidence:** The primary APP-06 pack, all methodological transcripts, the supplemental Next.js invite transcript and their harnesses/manifests are retained in `docs/appsec/evidence/phase4-app06/` without rewriting their historical contents. The two 27 December owner reports remain unchanged. The recorded direct-PostgREST `INV-02` actor-owned `201`, its cross-user empty result and the combined-chain limitations remain preserved as supplemental historical evidence.
+
+**Integrity qualification:** The supplemental transcript matches `9daf06ee15acd6306ae77fff8395091ce15837b88bcf264dd338cb41a9d71195`. Its retained harness currently hashes to `69ff0e9732bdb0af9181fcec7104c048a118b59b49db5e6d1b8c238bb8a4d29d`, while the historical manifest records `e2ac00cb981ba0fc2308c2adeb7cf0ef4dd4f98f7e6b0027971168c7bd2b25e8`; neither file was changed to force agreement. The primary APP-06 pack evidence hashes still match; its `app/auth/actions.ts` and `supabase/config.toml` hashes are tied to the pre-remediation assessment commit `9433dca9881b100e1d40b0236d88abf43944420f`.
+
+**Execution boundary:** This section records owner decisions and Git consolidation only. No hosted request, application execution, database operation, build, dependency installation, test or formatter was run. Production `main` and all application, migration, schema and test files remain unchanged by the consolidation.
