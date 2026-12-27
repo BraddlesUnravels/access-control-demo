@@ -120,3 +120,28 @@ ACD-01 is LOW standalone because the observable gain is page/UI presentation and
 - No archive, token, cookie, invite value, password, synthetic email or raw confirmation link is included here.
 - Hosted configuration and reachability, deployed migration parity, production/deployment-gateway behavior, a production build and exhaustive route/method coverage remain untested.
 - No cross-user or administrator impact was inferred from passing controls.
+
+## 27 December documentation reconciliation
+
+The original Phase 4 observations above are preserved. The owner's controlling [isolated-impact and vulnerability-chain report](../../appendices/ACD-01_APP-06_Isolated-Impact_and_Vulnerability-Chain_Report_2026-12-27.md) and [vulnerability flow diagrams](../../appendices/ACD-01_APP-06_Vulnerability-Flow_Diagrams_2026-12-27.md) are retained verbatim; this addendum reconciles them with the original INV-01, INV-02 and ACD-01 records rather than rewriting those records.
+
+### APP-06 accepted scope
+
+- **[HISTORICAL] INV-01:** Uninvited direct Supabase Auth signup created an account and its default student profile.
+- **[HISTORICAL] INV-02:** After the normal confirmation/sign-in sequence, the account's genuine student JWT created an actor-owned consultation through direct PostgREST (`201`). Cross-user readback returned `200 []`.
+- **[HISTORICAL]** The protected Next.js consultation APIs independently returned `401` for uninvited access. Signup did not create an `access_gate` invitation session.
+- The actor-owned direct PostgREST write is limited to provider-plane/student data operations allowed by the existing RLS model. It is not a protected Next.js API bypass, cross-user disclosure, administrator access or RLS failure.
+- The scope clarification for unchanged official report §5.2 is that its no-consultation-read/write wording concerns the protected Next.js consultation interfaces, not the separately recorded actor-owned direct PostgREST `INV-02` operation.
+
+### ACD-01 and combined chain
+
+- **[CURRENT]** The anonymous control returned `307` to `/?next=%2Fprotected`; adding an arbitrary `Next-Action` header changed the result to `307` to `/auth/login`. Neither current request returned protected-page `200`.
+- **[HISTORICAL]** A separately authenticated no-invite student returned `200` for the workspace shell with the forged header; protected consultation APIs still returned `401`.
+- **[INFERENCE]** APP-06 can satisfy the authenticated-student prerequisite and ACD-01 can bypass the invitation gate for page navigation. The complete chain was not freshly rerun end-to-end on 27 December, and no protected consultation API access, cross-user disclosure, durable invitation, full authentication bypass or administrator takeover was demonstrated.
+- **[SOURCE]** The archived 12 December source revision corroborates the mechanism and separate controls, but it has not been independently established as the exact revision serving the 27 December requests.
+
+### Integrity qualification
+
+The recorded 13-file aggregate SHA-256 `de225e9f20b643cec1401b62f878a21f0af35b18bdab27b42af05d713a91d434` remains historical only. Its aggregation recipe was not preserved, so aggregate equivalence was not reverified. All 13 recorded individual hashes and the applicable separate manifests matched during the 27 December preflight; no content mismatch was identified, and the unresolved recipe is not evidence of corruption.
+
+**Current disposition:** APP-06 **MEDIUM, OPEN/P1**; ACD-01 **LOW standalone, OPEN/P1**; DEP-01 **CLOSED**. P1 is priority, not severity.

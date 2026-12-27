@@ -2,7 +2,7 @@
 
 **Prepared:** 2026-12-22 (Australia/Melbourne)  
 **Assessment:** AppSec Transition / `BraddlesUnravels/access-control-demo`  
-**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21); focused real Server Action dispatch **PASSED** (§22). Earlier preflight, failed-run and planned-test statements remain as dated context.
+**Evidence stage (current):** Owner-supplied local PostgreSQL SQL integration **passed** (§7); diagnostic local Next.js container/HTTP integration **PASSED** (§21); focused real Server Action dispatch **PASSED** (§22); 27 December owner-report reconciliation recorded (§26). Earlier preflight, failed-run and planned-test statements remain as dated context.
 **Primary investigation IDs:** `APP-06`, `ACD-01`  
 **Canonical finding register:** `docs/appsec/findings-log.md` (reconciled, history-preserving)
 
@@ -415,3 +415,42 @@ This evidence validates the tested local HTTP paths and ownership/state assertio
 **Evidence and provenance:** The original Next.js harness/transcript manifest verified at `phase4-nextjs-invite-*`; the final impact archive verified internally and as a portable archive at SHA-256 `103cd81499dd406d8c4aca6791081353381d959640a81c16b4cdeb7ffddccfac`. The detailed sanitized index is `docs/appsec/evidence/phase4-app06/phase4-findings-integration.md`. The earlier reported `phase4-app06.zip` was not present in the verified local search and was not recreated or substituted.
 
 **Disposition:** ACD-01 remains **OPEN/P1**, severity **LOW** standalone; APP-06 remains **OPEN/P1**, severity **MEDIUM**; DEP-01 remains **CLOSED**. All other findings and previous milestones remain unchanged. No application source, test, database policy or deployment was changed during this documentation phase.
+
+## 26. 27 December evidence reconciliation — 2026-12-27 (AEDT)
+
+**Task class:** Documentation reconciliation only; no new HTTP, Auth, PostgREST, database, application or hosted test was performed. The owner-authoritative [isolated-impact and vulnerability-chain report](appendices/ACD-01_APP-06_Isolated-Impact_and_Vulnerability-Chain_Report_2026-12-27.md) and [vulnerability flow diagrams](appendices/ACD-01_APP-06_Vulnerability-Flow_Diagrams_2026-12-27.md) are retained verbatim.
+
+### Evidence-grade reconciliation
+
+| Grade | Accepted observation | Reconciliation limit |
+| --- | --- | --- |
+| `[CURRENT]` | Anonymous `GET /protected` without `Next-Action` returned `307` to `/?next=%2Fprotected`; the same request with an arbitrary `Next-Action` value returned `307` to `/auth/login`. | Neither request returned protected-page `200` HTML. This establishes the changed invitation-gate decision, not a full authentication bypass. |
+| `[HISTORICAL]` | APP-06 `INV-01` provisioned an uninvited Auth user/student profile. After normal confirmation/sign-in, `INV-02` used a genuine student JWT for an actor-owned direct PostgREST consultation insert (`201`); cross-user readback returned `200 []`. | The direct PostgREST operation did not demonstrate protected Next.js consultation API access. No application invitation session was created. |
+| `[HISTORICAL]` | A permitted, authenticated no-invite student historically received the `/protected` workspace shell (`200`) with the forged header, while protected consultation, administrator and demo-account APIs returned `401` without invitation. | The shell observation is not the 27 December anonymous response and did not expose consultation records. |
+| `[SOURCE]` | Archived 12 December source explains the `Next-Action` early return, signup/profile behavior and independently protected API controls. | The archived revision was not independently established as the exact revision serving the 27 December requests. |
+| `[INFERENCE]` | The APP-06 student-session prerequisite and ACD-01 page-gate bypass compose to the historically observed workspace-shell outcome. | The complete APP-06 → ACD-01 chain was not freshly rerun end-to-end on 27 December. |
+
+### APP-06 test-surface distinction
+
+The Phase 4 record supports a limited direct-provider effect:
+
+1. `INV-01` established unauthorized account/student-profile provisioning.
+2. Normal email confirmation/sign-in remained required to obtain an authenticated session.
+3. `INV-02` established one actor-owned consultation creation through direct PostgREST with a genuine student JWT (`201`), within the existing student-owned RLS permissions.
+4. Cross-user direct PostgREST readback returned an empty result; no role escalation, administrator access or physical deletion was demonstrated.
+
+**Terminology clarification:** The historical §24 label “Exploit chain” describes APP-06's standalone sequence of direct signup, confirmation/sign-in, and actor-owned PostgREST use. It is not the combined APP-06 → ACD-01 vulnerability chain, which additionally requires ACD-01's invitation-gate bypass to reach the historically observed protected workspace shell. The original §24 wording and execution record remain unchanged.
+
+Protected Next.js consultation routes independently rejected uninvited requests with `401`. “PostgREST actor-owned `201`” must therefore not be restated as “protected Next.js API bypass,” cross-user disclosure, administrator takeover or RLS failure.
+
+**Official report §5.2 scope clarification:** The unchanged report's statement that APP-06 in isolation did not demonstrate consultation-data read/write is limited, for reconciliation purposes, to the protected Next.js consultation interfaces. It does not erase the separately accepted historical direct-PostgREST `INV-02` result.
+
+### ACD-01 and combined-chain interpretation
+
+The 27 December `[CURRENT]` pair is a control-versus-variant redirect observation: interception at the invitation gate versus progression to the independent login decision. The earlier authenticated shell `200` remains `[HISTORICAL]`; the complete chain remains `[INFERENCE]` from supported component outcomes. Downstream protected API access was not demonstrated, and the observed chain did not disclose another user's records or administrator capability.
+
+### Integrity limitation
+
+The historical 13-file aggregate SHA-256 `de225e9f20b643cec1401b62f878a21f0af35b18bdab27b42af05d713a91d434` was not reverified because its aggregation recipe is unavailable. All 13 individual file hashes and the separate 11-entry and focused Next.js manifests were checked during preflight and matched their recorded values. This is a methodological limitation, not evidence of file-content corruption.
+
+**Disposition:** APP-06 **MEDIUM, OPEN/P1**; ACD-01 **LOW standalone, OPEN/P1**; DEP-01 **CLOSED**. P1 denotes priority, not severity.

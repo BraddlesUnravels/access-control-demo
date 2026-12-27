@@ -1,11 +1,11 @@
 # Access-control demo — running AppSec findings log
 
 **Assessment owner:** Application owner / authorized assessment team  
-**Last updated:** 2026-12-24 (Australia/Melbourne)
+**Last updated:** 2026-12-27 (Australia/Melbourne)
 **Application repository:** `BraddlesUnravels/access-control-demo`  
 **Infrastructure repository:** `BraddlesUnravels/iac`  
 **Repository destination for this document:** `docs/appsec/findings-log.md`  
-**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); the 2026-12-23 diagnostic local container HTTP suite validated role/ownership/lifecycle assertions, and Phase 3 validated all five existing Server Actions through real Next.js dispatch. Phase 4 confirmed two local invitation-boundary vulnerabilities: APP-06 (MEDIUM) and ACD-01 (LOW standalone), while the tested RLS and protected API controls continued to hold. Broader hosted authorization, IAM and telemetry investigations remain open.
+**Assessment status:** Static authorization review and deployment provenance completed; owner-reported local SQL authorization suites executed successfully (18 implemented top-level blocks, three transactions rolled back, exit 0); the 2026-12-23 diagnostic local container HTTP suite validated role/ownership/lifecycle assertions, and Phase 3 validated all five existing Server Actions through real Next.js dispatch. Phase 4 confirmed two local invitation-boundary vulnerabilities: APP-06 (MEDIUM) and ACD-01 (LOW standalone), while the tested RLS and protected API controls continued to hold. The 27 December owner reports are reconciled in §26 and retained verbatim as appendices. Broader hosted authorization, IAM and telemetry investigations remain open.
 
 > **Purpose:** This is the canonical, append-maintained assessment ledger. Preserve evidence, state, and history as findings evolve. Investigation priority is **not** vulnerability severity. A code-confirmed design characteristic is **not** equivalent to a demonstrated production exploit.
 
@@ -45,7 +45,7 @@ Each update should include **date, author/agent, action, evidence paths or URLs,
 
 **Severity:** APP-06 is **MEDIUM**; ACD-01 is **LOW** standalone. Severity is unassigned for other entries. **Priority:** P1/P2/P3 is investigation order only and is not a vulnerability severity rating.
 
-| ID     | Priority | Severity | Current status (2026-12-24)                                                                                                           | Evidence level                                                                                                                             | What remains                                                                                                                           |
+| ID     | Priority | Severity | Current status (2026-12-27)                                                                                                           | Evidence level                                                                                                                             | What remains                                                                                                                           |
 | ------ | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | ACD-01 | P1       | LOW      | OPEN; forged `Next-Action` header confirmed to bypass invitation enforcement for selected GET pages                                 | Source + local framework HTTP + Server Action dispatch + Phase 4 repeat/impact execution                                                   | Hosted parity, complete route/method coverage and remediation regression coverage                                                       |
 | APP-06 | P1       | MEDIUM   | OPEN; direct Supabase signup confirmed, producing a genuine student identity and actor-owned PostgREST capability without an invite | Source + local SQL controls + direct Auth/JWT/PostgREST primary and independent-repeat execution + focused Next.js impact assessment       | Hosted configuration and exposure, intended invite contract, and remediation regression coverage                                      |
@@ -395,3 +395,47 @@ Focused assessment at checkpoint `46dfda57cb40f4d29740b0dc584408f749224665` test
 **Provenance:** The original Phase 4 evidence manifests and the final impact archive's internal manifests verified. The portable archive SHA-256 is `103cd81499dd406d8c4aca6791081353381d959640a81c16b4cdeb7ffddccfac`, matching the supplied value. A previously reported untracked `phase4-app06.zip` was not present in the verified local search and was not deleted, recreated or substituted.
 
 **Disposition:** ACD-01 remains **OPEN/P1**, APP-06 remains **OPEN/P1**, and DEP-01 remains **CLOSED**. P1 is investigation/remediation priority, not severity. APP-07–APP-10, AZ-02–AZ-05 and all prior dated entries are unchanged. No application or test source was modified, no matrix was rerun and no hosted target was tested.
+
+## 26. 27 December evidence reconciliation — 2026-12-27 (AEDT)
+
+**Purpose:** Reconcile the accepted 27 December owner reports with the existing Phase 4 findings without replacing the original execution records. The verbatim owner reports are retained at:
+
+- [`appendices/ACD-01_APP-06_Isolated-Impact_and_Vulnerability-Chain_Report_2026-12-27.md`](appendices/ACD-01_APP-06_Isolated-Impact_and_Vulnerability-Chain_Report_2026-12-27.md)
+- [`appendices/ACD-01_APP-06_Vulnerability-Flow_Diagrams_2026-12-27.md`](appendices/ACD-01_APP-06_Vulnerability-Flow_Diagrams_2026-12-27.md)
+
+**Evidence grades:** `[CURRENT]` identifies the directly recorded 27 December observations; `[HISTORICAL]` identifies accepted earlier local observations; `[SOURCE]` identifies archived-source corroboration; `[INFERENCE]` identifies a component-supported chain that was not freshly executed end-to-end.
+
+### APP-06 — MEDIUM, OPEN/P1
+
+- **[HISTORICAL] INV-01:** Direct local Supabase Auth signup provisioned an uninvited Auth account and the associated `student` profile outside the application's invitation-first signup action.
+- **[HISTORICAL] INV-02:** After normal confirmation and sign-in prerequisites, the resulting genuine student JWT successfully created an actor-owned consultation through direct Supabase PostgREST (`201`). A cross-user read attempt returned `200 []`, not another user's record.
+- Normal confirmation/sign-in remained prerequisites. Account provisioning did not mint a valid application `access_gate` invitation session.
+- The direct PostgREST result and the protected Next.js consultation APIs are separate authorization surfaces. **[HISTORICAL]** The latter returned `401` for uninvited operations, including forged-header requests. The actor-owned write demonstrates limited direct-provider data-plane reach, not protected Next.js API access, cross-user disclosure, administrator access, role escalation or an RLS failure.
+- **Scope clarification for the unchanged official report §5.2:** Its statement that APP-06 in isolation did not demonstrate consultation-data read/write is read narrowly as referring to the protected Next.js consultation interfaces. **[HISTORICAL]** INV-02 separately establishes the accepted actor-owned direct PostgREST `201`; this dated reconciliation preserves that observation rather than amending the owner report.
+
+### ACD-01 — LOW standalone, OPEN/P1
+
+- **[CURRENT]** The 27 December anonymous comparison directly established a redirect-path change in invitation-gate enforcement:
+
+  | Request | HTTP status | `Location` |
+  | --- | ---: | --- |
+  | `GET /protected`, no `Next-Action` | `307` | `/?next=%2Fprotected` |
+  | Same request, arbitrary `Next-Action` | `307` | `/auth/login` |
+
+- Neither current anonymous request returned protected-page `200` HTML. The direct evidence shows the invitation check being skipped and the ordinary authentication decision being reached; it is not a full authentication bypass.
+- **[HISTORICAL]** A separately authenticated, permitted student without a valid invitation rendered the protected workspace shell (`200`) when the forged header was present. That observation is distinct from the 27 December anonymous pair and did not demonstrate consultation-record access.
+- **[HISTORICAL]** Independently protected consultation, administrator and demo-account APIs continued to return `401` without an invitation.
+
+### Combined APP-06 → ACD-01 chain
+
+**[INFERENCE]** APP-06 can provide the otherwise missing authenticated student prerequisite after normal confirmation/sign-in, and ACD-01 can remove the invitation prerequisite from `/protected` navigation. The component evidence supports the historically observed workspace-shell `200` and the downstream API `401`. The complete APP-06 → ACD-01 sequence was not freshly rerun end-to-end on 27 December.
+
+No successful protected consultation API access, cross-user disclosure, full authentication bypass, persistent invitation grant, administrator access or administrator takeover is claimed.
+
+### Provenance, integrity and disposition
+
+- **[SOURCE]** Archived source at the 12 December revision `cac0245260c869661730a27415e222be0ea5ea1c` supports the mechanism and independent controls. That archived revision has not been independently established as the exact revision serving the 27 December HTTP requests.
+- **Aggregate verification limitation — unresolved recipe.** The historical 13-file aggregate SHA-256 `de225e9f20b643cec1401b62f878a21f0af35b18bdab27b42af05d713a91d434` remains a recorded checkpoint. Phase 5A could not reproduce it because the original aggregation recipe was unavailable. Individual file hashes and the separate evidence manifests were reported to match; no file-content mismatch was identified. Aggregate equivalence was not reverified, and this limitation is not evidence of file corruption.
+- APP-06 remains **MEDIUM, OPEN/P1**; ACD-01 remains **LOW standalone, OPEN/P1**. **P1 is work priority, not severity.** DEP-01 remains **CLOSED**. All prior observations and negative controls remain preserved.
+
+**Execution boundary:** This is a documentation reconciliation only. No testing, vulnerability execution, database operation, remediation, hosted access or publication was performed.
