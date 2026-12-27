@@ -12,16 +12,12 @@ describe('lib/access-gate/paths', () => {
       expect(isAccessGatePublicPath('/api/access/unlock')).toBe(true);
 
       expect(isAccessGatePublicPath('/api/health')).toBe(true);
-
-      expect(isAccessGatePublicPath('/auth/confirm')).toBe(true);
-
-      expect(isAccessGatePublicPath('/auth/confirm-email')).toBe(true);
     });
 
     it('should normalize case and surrounding whitespace before matching', () => {
       expect(isAccessGatePublicPath('  /API/ACCESS/UNLOCK  ')).toBe(true);
 
-      expect(isAccessGatePublicPath('  /AUTH/CONFIRM-EMAIL  ')).toBe(true);
+      expect(isAccessGatePublicPath('  /API/HEALTH  ')).toBe(true);
     });
 
     it('should not treat similarly named or legacy routes as public', () => {
@@ -34,6 +30,10 @@ describe('lib/access-gate/paths', () => {
       expect(isAccessGatePublicPath('/api/accessory')).toBe(false);
 
       expect(isAccessGatePublicPath('/api/healthcheck')).toBe(false);
+
+      expect(isAccessGatePublicPath('/auth/confirm-email')).toBe(false);
+
+      expect(isAccessGatePublicPath('/auth/confirm')).toBe(false);
 
       expect(isAccessGatePublicPath('/auth/confirmation')).toBe(false);
     });

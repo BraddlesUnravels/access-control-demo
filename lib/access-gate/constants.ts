@@ -12,6 +12,4 @@ export const ACCESS_GATE_PUBLIC_PATHS = ['/api/access/unlock'] as const;
 
 export const ACCESS_GATE_PUBLIC_PATH_PREFIXES = [
   '/api/health',
-  '/auth/confirm',
-  '/auth/confirm-email',
 ] as const;

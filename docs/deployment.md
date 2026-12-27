@@ -232,12 +232,22 @@ still need:
 
 - migrations applied (release job gate)
 - demo users provisioned when required
-- Auth redirect allow-list for `https://aca.braddlesunravels.online`
-- confirmation email templates aligned with app routes
+- hosted Supabase Auth public signup disabled while the email provider remains
+  enabled
 - production SMTP
 
 Password policy must stay aligned with the application (minimum length 15, no
 composition requirements on hosted Auth).
+
+The repository's `supabase/config.toml` controls local Supabase only. The
+release workflow applies database migrations; it does not synchronize hosted
+Supabase Auth provider or signup settings. Hosted signup must be disabled
+separately before a closed-registration release is considered effective.
+
+The application release removes user-facing recovery and credential changes,
+but it does not disable direct Supabase Auth recovery or authenticated
+credential-update APIs. Decide separately whether supported hosted provider or
+gateway controls are required for complete provider-level immutability.
 
 # Deployment boundary
 

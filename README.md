@@ -17,7 +17,8 @@ The LMS domain is intentionally small so the authentication, authorization, data
 - HMAC-based invite-code storage without retaining plaintext codes
 - Server-side rate limiting on invite redemption to reduce automated brute-force attempts
 - Email and password authentication with Supabase Auth
-- Email confirmation and password recovery
+- Closed public registration with fixed, pre-provisioned demonstration
+  accounts
 - Protected application routes
 - Role-based access control for students and administrators
 - Resource ownership checks for student consultations
@@ -58,7 +59,11 @@ Application authorization
 PostgreSQL row-level security
 ```
 
-The invite gate determines who may reach the demonstration environment. It does not identify an LMS user or grant a student or administrator role.
+The invite gate determines who may reach the demonstration environment. It
+does not identify an LMS user, create an account, or grant a student or
+administrator role. Public account registration is disabled; visitors use one
+of the pre-provisioned demonstration accounts. The application does not
+provide password recovery, password changes, or email/username changes.
 
 ### Environment access gate
 

@@ -215,47 +215,6 @@ const captureInvitationGatedActions = async ({ page, baseUrl }) => {
     submit: () => page.getByRole('button', { name: 'Sign in' }).click(),
   });
 
-  await page.goto(`${baseUrl}/auth/sign-up`);
-  await page.locator('#email').fill('not-an-email');
-  await page.locator('#password').fill('short');
-  await page.locator('#repeat-password').fill('different');
-  await page.locator('form').evaluate((form) => {
-    form.noValidate = true;
-  });
-  actions.signUpAction = await captureAction({
-    page,
-    name: 'signUpAction',
-    marker: 'Please enter a valid email address',
-    submit: () => page.getByRole('button', { name: 'Sign up' }).click(),
-  });
-
-  await page.goto(`${baseUrl}/auth/forgot-password`);
-  await page.locator('#email').fill('not-an-email');
-  await page.locator('form').evaluate((form) => {
-    form.noValidate = true;
-  });
-  actions.requestPasswordResetAction = await captureAction({
-    page,
-    name: 'requestPasswordResetAction',
-    marker: 'Please enter a valid email address',
-    submit: () =>
-      page.getByRole('button', { name: 'Send reset email' }).click(),
-  });
-
-  await page.goto(`${baseUrl}/auth/update-password`);
-  await page.locator('#new-password').fill('Phase3SafeRun**01');
-  await page.locator('#confirm-password').fill('Phase3SafeRun**01');
-  await page.locator('form').evaluate((form) => {
-    form.noValidate = true;
-  });
-  actions.updatePasswordAction = await captureAction({
-    page,
-    name: 'updatePasswordAction',
-    marker:
-      'Your password reset session is invalid or has expired. Request a new reset link.',
-    submit: () => page.getByRole('button', { name: 'Update password' }).click(),
-  });
-
   return actions;
 };
 
@@ -275,10 +234,7 @@ const testInvitationStates = async ({ actions, validGateCookies }) => {
     recordResult(results, {
       action: actionName,
       actor: 'valid invitation; no Supabase authentication',
-      expected:
-        actionName === 'updatePasswordAction'
-          ? 'Reject unauthenticated password update before mutation'
-          : 'Validate safe form data without authentication side effect',
+      expected: 'Validate safe form data without authentication side effect',
       actual: template.validInviteResult,
       outcome: 'PASS',
       evidenceType: 'Real local Server Action HTTP dispatch',
@@ -612,9 +568,8 @@ const main = async () => {
           imageName,
           results,
           notTested: [
-            'Password change with an authenticated synthetic user: owner approval was not provided for password mutation.',
-            'Valid password recovery delivery: genuine recovery requests were excluded by scope.',
-            'Account creation: new users were excluded by scope.',
+            'Account creation: public registration is intentionally unavailable.',
+            'Password recovery and password changes: application interfaces are intentionally unavailable.',
           ],
         },
         null,

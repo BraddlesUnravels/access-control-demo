@@ -77,28 +77,6 @@ describe('lib/access-gate/proxy', () => {
     );
   });
 
-  it('should not gate the email confirmation landing page', async () => {
-    const request = new NextRequest('http://localhost:3000/auth/confirm-email');
-
-    const response = await handleAccessGateRequest(request);
-
-    expect(response?.status).toBe(200);
-
-    expect(response?.headers.get('location')).toBeNull();
-  });
-
-  it('should not gate the email confirmation POST endpoint', async () => {
-    const request = new NextRequest('http://localhost:3000/auth/confirm', {
-      method: 'POST',
-    });
-
-    const response = await handleAccessGateRequest(request);
-
-    expect(response?.status).toBe(200);
-
-    expect(response?.headers.get('location')).toBeNull();
-  });
-
   it('should allow Server Actions to reach their own access-gate checks', async () => {
     const request = new NextRequest('http://localhost:3000/auth/login', {
       method: 'POST',
